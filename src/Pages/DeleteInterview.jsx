@@ -16,7 +16,7 @@ const DeleteInterview = ({ interviewId }) => {
 
     setLoading(true);
     try {
-      await deleteDoc(doc(db, "mockInterviews", interviewId));
+      await deleteDoc(doc(db, "mockinterviews", interviewId));
       alert("Interview deleted successfully!");
       navigate("/interviews"); // navigate to list or dashboard
     } catch (error) {

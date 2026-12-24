@@ -18,15 +18,17 @@ import { useNavigate } from "react-router";
 import Home_banner3 from "@/assets/Images/Home_banner3.png";
 
 
+const WORDS = ["Practice", "Prepare", "Placed"];
+
 export default function Home() {
   const navigate = useNavigate();
   const [visibleWords, setVisibleWords] = useState([]);
-  const words = ["Practice", "Prepare", "Placed"];
+  const words = WORDS;
 
   useEffect(() => {
-    const timers = words.map((_, i) => {
+    const timers = WORDS.map((_, i) => {
       return setTimeout(() => {
-        setVisibleWords((prev) => [...prev, words[i]]);
+        setVisibleWords((prev) => [...prev, WORDS[i]]);
       }, 1000 * (i + 1));
     });
 

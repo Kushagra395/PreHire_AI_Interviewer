@@ -1,0 +1,65 @@
+rules_version = '2';
+
+// PreHire AI Interviewer — Production Firestore Security Rules
+// IMPORTANT: Requires Clerk → Firebase Auth custom token bridge
+// (`POST /api/auth/firebase-token` + `signInWithCustomToken`) so `request.auth.uid`
+// equals the verified Clerk user ID (`user_...`).
+//
+// STATUS: Committed to repo. NOT YET DEPLOYED to Firebase Console/CLI.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.uid != null;
+    }
+
+    function isOwner(ownerUid) {
+      return isSignedIn() && request.auth.uid == ownerUid;
+    }
+
+    // User profiles: users can read/create/update only their own document
+    match /users/{userId} {
+      allow read, create, update: if isOwner(userId);
+      allow delete: if false;
+    }
+
+    // Mock interview configurations: strictly owner-scoped; userId is immutable on update
+    match /mockinterviews/{interviewId} {
+      allow read, delete: if isOwner(resource.data.userId);
+      allow create: if isSignedIn()
+                    && request.resource.data.userId == request.auth.uid;
+      allow update: if isOwner(resource.data.userId)
+                    && request.resource.data.userId == resource.data.userId;
+    }
+
+    // Evaluated answers & rubric feedback: strictly owner-scoped; userId is immutable on update
+    match /userAnswers/{answerId} {
+      allow read, delete: if isOwner(resource.data.userId);
+      allow create: if isSignedIn()
+                    && request.resource.data.userId == request.auth.uid;
+      allow update: if isOwner(resource.data.userId)
+                    && request.resource.data.userId == resource.data.userId;
+    }
+
+    // App connectivity check doc (read-only for authenticated users)
+    match /connection/status {
+      allow read: if isSignedIn();
+      allow write: if false;
+    }
+
+    // Server-side collections managed exclusively by FastAPI + Firebase Admin SDK.
+    // Client SDKs may NEVER read or write sessions or structured resume profiles directly.
+    match /interviewSessions/{sessionId} {
+      allow read, write: if false;
+    }
+
+    match /resumeProfiles/{resumeId} {
+      allow read, write: if false;
+    }
+
+    // Deny everything else by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

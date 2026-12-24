@@ -141,7 +141,7 @@ const [sheetOpen, setSheetOpen] = useState(false); // Controls mobile menu open/
             {isSignedIn ? (
               <UserButton afterSignOutUrl="/" />
             ) : (
-              <Link to="/signin" mode="modal">
+              <Link to="/signin">
                 <button className={cn(
                   "flex items-center gap-1.5 px-3 py-1.5 rounded-md",
                   "text-sm font-medium bg-purple-600 hover:bg-purple-700 transition-colors",

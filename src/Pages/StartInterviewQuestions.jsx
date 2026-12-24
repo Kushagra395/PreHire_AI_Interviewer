@@ -1,87 +1,89 @@
 import { db } from "@/config/firebaseConfig";
+import { useAuth } from "@clerk/clerk-react";
 import { doc, getDoc } from "firebase/firestore";
 import React, { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router";
+import { useNavigate, useParams } from "react-router-dom";
+import { toast } from "sonner";
 import LoaderPage from "@/Pages/LoaderPage";
 import CustomBreadCrumb from "../components/BreadCrumsCustom";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { LightbulbIcon } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
 import QuestionForm from "@/components/QuestionForm";
 
 const StartInterviewQuestions = () => {
   const { id } = useParams();
-  const [interview, setinterview] = useState(null);
-  const [isLoading, setIsLoading] = useState(false);
-  const [isWebCamEnable, setIsWebCamEnable] = useState(false);
+  const { userId } = useAuth();
   const navigate = useNavigate();
+  const [interview, setInterview] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
+    if (!id || !userId) return;
+
     const fetchInterview = async () => {
+      setIsLoading(true);
       try {
         const docRef = doc(db, "mockinterviews", id);
         const docSnap = await getDoc(docRef);
-        if (docSnap.exists()) {
-          setinterview({ id: docSnap.id, ...docSnap.data() });
-        } else {
-          console.error("No such document!");
+        if (!docSnap.exists()) {
+          toast.error("Interview not found.");
+          navigate("/interviews", { replace: true });
+          return;
         }
+        const data = docSnap.data();
+        if (data.userId && data.userId !== userId) {
+          toast.error("You do not have access to this interview.");
+          navigate("/interviews", { replace: true });
+          return;
+        }
+        setInterview({ id: docSnap.id, ...data });
       } catch (error) {
         console.error("Error fetching interview:", error);
+        toast.error("Failed to load interview.");
       } finally {
         setIsLoading(false);
       }
     };
 
     fetchInterview();
-  }, [id]);
+  }, [id, userId, navigate]);
 
   if (isLoading) return <LoaderPage />;
 
   return (
-    <>
-      <div className="flex flex-col w-full gap-5 py-5 p-7 my-5">
-        <div className="flex items-center justify-between w-full gap-2">
-          <CustomBreadCrumb
-            breadCrumbPage="Start"
-            breadCrumpItems={[
-              { label: "Mock Interviews", link: "/interviews" },
-              {
-                label: interview?.position || "",
-                link: `/interview/${interview?.id}`,
-              },
-            ]}
-          />
-        </div>
-
-        <div className="w-full mt-5 px-3">
-        <Alert className="bg-sky-100 border border-sky-200 p-4 rounded-lg flex items-start gap-2">
-  <LightbulbIcon className="h-4 w-4 b-0 p-0 text-sky-600" />
-  <div>
-    <AlertTitle className="text-sky-800 font-extrabold">
-      Important Note
-    </AlertTitle>
-    <AlertDescription className="text-sm text-sky-700 mt-1 leading-relaxed">
-      Press "Record Answer" to begin answering the question. Once you finish the interview, stop the recording and save your result. 
-      You'll receive feedback comparing your responses with the ideal answers.{" "}
-      <strong>Note:</strong>{" "}
-      <span className="font-medium">
-        • Your video is never recorded.
-      </span>{" "}
-      • You can disable the webcam anytime if preferred.{" "}
-      <strong>• After saving, you will not be able to answer the same question again.</strong>
-    </AlertDescription>
-  </div>
-</Alert>
-
-        </div>
-
-        {interview?.questions && interview?.questions.length > 0 && (
-          <div className="mt-4 w-full flex flex-col items-start gap-4 px-3">
-            <QuestionForm questions={interview?.questions} />
-          </div>
+    <div className="w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 md:py-8 space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <CustomBreadCrumb
+          breadCrumbPage="Live Session"
+          breadCrumpItems={[
+            { label: "Mock Interviews", link: "/interviews" },
+            {
+              label: interview?.position || "Interview",
+              link: `/interview/${interview?.id || id}`,
+            },
+          ]}
+        />
+        {interview?.position && (
+          <span className="text-xs font-medium text-slate-500">
+            {interview.position}
+          </span>
         )}
-      </div> 
-    </>
+      </div>
+
+      <div className="flex items-start gap-2.5 rounded-xl border border-violet-200/70 bg-violet-50/60 px-4 py-3 text-xs sm:text-sm text-slate-700">
+        <ShieldCheck className="h-4 w-4 text-violet-600 mt-0.5 shrink-0" />
+        <p className="leading-relaxed">
+          Respond by voice or text. Follow-up questions adapt to your answers, and full feedback is
+          revealed once the interview ends.{" "}
+          <span className="text-slate-600">
+            Webcam preview stays strictly local and is never recorded or scored.
+          </span>
+        </p>
+      </div>
+
+      {interview && (
+        <QuestionForm interview={interview} questions={interview.questions || []} />
+      )}
+    </div>
   );
 };
 

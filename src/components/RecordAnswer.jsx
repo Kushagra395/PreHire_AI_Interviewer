@@ -1,319 +1,322 @@
-import { useAuth } from "@clerk/clerk-react";
 import {
   CameraOff,
-  CircleStop,
   Disc3Icon,
   Loader,
   Mic,
-  RefreshCw,
-  Save,
+  RotateCcw,
+  Send,
   Video,
   VideoOff,
 } from "lucide-react";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import useSpeechToText from "react-hook-speech-to-text";
-import { useParams } from "react-router";
 import { TooltipButton } from "./toot-tipButton";
 import Webcam from "react-webcam";
-import { chatSession } from "@/scripts";
 import { toast } from "sonner";
-import SaveModal from "./SaveModal";
-import { addDoc, collection, getDocs, query, serverTimestamp, where } from "firebase/firestore";
-import { db } from "@/config/firebaseConfig";
 import { Button } from "./button";
+import { Textarea } from "./ui/textarea";
 
-const RecordAnswer = ({ question, setIsWebCamEnable, isWebCamEnable }) => {
+const RecordAnswer = ({
+  questionKey,
+  isWebCamEnable,
+  setIsWebCamEnable,
+  onSubmitAnswer,
+  isProcessing = false,
+  disabled = false,
+  submitLabel = "Save Answer & Next",
+}) => {
   const {
-    error,
+    error: speechError,
     interimResult,
     isRecording,
     results,
     startSpeechToText,
     stopSpeechToText,
+    setResults,
   } = useSpeechToText({
     continuous: true,
     useLegacyResults: false,
   });
 
   const [userAnswer, setUserAnswer] = useState("");
-  const [isAiGenerating, setIsAiGenerating] = useState(false);
-  const [aiResult, setAiResult] = useState(null);
-  const [open, setOpen] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const lastTranscriptRef = useRef("");
+  const isRecordingRef = useRef(false);
+  isRecordingRef.current = isRecording;
 
-  const { userId } = useAuth();
-  const { id } = useParams();
+  const isSpeechSupported =
+    typeof window !== "undefined" &&
+    Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
 
-  const recordUserAnswer = async () => { // record useranswer from currentspeech
+  // Sync final speech-to-text chunks into the answer box without clobbering manual edits
+  useEffect(() => {
+    const combined = (results || [])
+      .filter((item) => typeof item !== "string" && item?.transcript)
+      .map((item) => item.transcript.trim())
+      .join(" ")
+      .trim();
+
+    if (combined && combined !== lastTranscriptRef.current) {
+      const prev = lastTranscriptRef.current;
+      lastTranscriptRef.current = combined;
+      if (prev && combined.startsWith(prev)) {
+        const delta = combined.slice(prev.length).trim();
+        if (delta) {
+          setUserAnswer((cur) => (cur ? `${cur} ${delta}` : delta));
+        }
+      } else {
+        setUserAnswer(combined);
+      }
+    }
+  }, [results]);
+
+  // Reset input and stop recording whenever the active question changes
+  useEffect(() => {
+    if (isRecordingRef.current) {
+      stopSpeechToText();
+    }
+    setUserAnswer("");
+    lastTranscriptRef.current = "";
+    if (typeof setResults === "function") {
+      setResults([]);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [questionKey]);
+
+  // Surface microphone / permission errors clearly
+  useEffect(() => {
+    if (speechError) {
+      toast.error("Microphone / Speech Error", {
+        description: String(speechError),
+      });
+    }
+  }, [speechError]);
+
+  const handleToggleRecording = () => {
+    if (isProcessing || disabled) return;
+    if (!isSpeechSupported) {
+      toast.info("Voice input unavailable in this browser", {
+        description: "Please type your answer directly in the text box below.",
+      });
+      return;
+    }
     if (isRecording) {
       stopSpeechToText();
-
-      if (userAnswer.length < 30) {
-        toast.error("Error", { 
-          description: "Answer should be more than 30 characters",
-        });
-        return;
-      }
-
-      const aiResult = await generateResult(
-        question.question,
-        question.answer,
-        userAnswer,
-        isWebCamEnable
-      );
-      setAiResult(aiResult);
     } else {
-      startSpeechToText();
+      try {
+        startSpeechToText();
+      } catch (err) {
+        toast.error("Could not start microphone", {
+          description: err?.message || "Please check microphone permissions or type your answer.",
+        });
+      }
     }
   };
 
-  const cleanResponse = (responseText) => {
-    let cleanText = responseText.trim();
-    cleanText = cleanText.replace(/(json|```|`)/g, "");
-    try {
-      return JSON.parse(cleanText);
-    } catch (error) {
-      throw new Error("Invalid JSON format: " + error?.message);
+  const handleClearAndRestart = () => {
+    if (isProcessing || disabled) return;
+    if (isRecording) {
+      stopSpeechToText();
     }
-  };
-
-  const generateResult = async (
-    question,
-    answer,
-    userAnswer,
-    isWebcamEnabled
-  ) => {
-    setIsAiGenerating(true);
-    const prompt = `
-      Question: "${question}"
-      User Answer: "${userAnswer}"
-      Correct Answer: "${answer}"
-      Is Webcam Enabled: ${isWebcamEnabled}
-      Please compare the user's answer to the correct answer, and provide a rating (from 1 to 10) based on answer quality. If the webcam is enabled, consider the user's engagement and non-verbal cues in addition to their answer, and adjust the rating accordingly. 
-      Offer feedback for improvement.and also mention in your feedback that rating that you are giving also consider that camera was on or off as it show the confidence of the user.
-      Return the result in JSON format with the fields "ratings" (number) and "feedback" (string).
-    `;
-
-    try {
-      const aiResult = await chatSession.sendMessage(prompt);
-      return cleanResponse(aiResult.response.text());
-    } catch (error) {
-      console.error(error);
-      toast.error("Failed to generate feedback");
-      return { ratings: 0, feedback: "Error generating feedback" };
-    } finally {
-      setIsAiGenerating(false);
-    }
-  };
-
-  const recordNewAnswer = () => {
     setUserAnswer("");
-    stopSpeechToText();
-    startSpeechToText();
+    lastTranscriptRef.current = "";
+    if (typeof setResults === "function") {
+      setResults([]);
+    }
+    toast.info("Answer cleared");
   };
 
-  const saveUserAnswer = async () => {
-    setLoading(true);
-    if (!aiResult) {
+  const handleSubmit = async () => {
+    if (isProcessing || disabled) return;
+    if (isRecording) {
+      stopSpeechToText();
+    }
+
+    const combined = `${userAnswer} ${interimResult || ""}`.trim();
+    if (combined.length < 15) {
+      toast.error("Answer is too short", {
+        description: "Please provide at least 15 characters before submitting.",
+      });
       return;
     }
 
-    const currentQuestion = question.question;
-
-    try {
-      const userAnswerQuery = query(
-        collection(db, "userAnswers"),
-        where("userId", "==", userId),
-        where("question", "==", currentQuestion)
-      );
-      const querySnap = await getDocs(userAnswerQuery);
-
-      if (!querySnap.empty) {
-        console.log("Query Snap Size", querySnap.size);
-        toast.info("Already Answered", {
-          description: "You have already answered this question",
-        });
-        return;
-      } else {
-        await addDoc(collection(db, "userAnswers"), {
-          mockIdRef: id,
-          question: question.question,
-          correct_ans: question.answer,
-          user_ans: userAnswer,
-          feedback: aiResult.feedback,
-          rating: aiResult.ratings,
-          userId,
-          createdAt: serverTimestamp(),
-        });
-
-        toast("Saved", { description: "Your answer has been saved.." });
-      }
-
+    const ok = await onSubmitAnswer(combined);
+    if (ok) {
       setUserAnswer("");
-      stopSpeechToText();
-    } catch (error) {
-      console.error(error);
-      toast("Error", { description: "Failed to Generate Feedback." });
-    } finally {
-      setLoading(false);
-      setOpen(!open);
+      lastTranscriptRef.current = "";
+      if (typeof setResults === "function") {
+        setResults([]);
+      }
     }
   };
 
-  useEffect(() => {
-    const combineTranscripts = results
-      .filter((result) => typeof result !== "string")
-      .map((result) => result.transcript)
-      .join(" ");
-    setUserAnswer(combineTranscripts);
-  }, [results]);
-const handleFeedbackRedirect = async () => {
-  try {
-    const userAnswerQuery = query(
-      collection(db, "userAnswers"),
-      where("userId", "==", userId),
-      where("mockIdRef", "==", id)
-    );
-    const querySnap = await getDocs(userAnswerQuery);
+  const currentLength = `${userAnswer} ${interimResult || ""}`.trim().length;
+  const wordCount = userAnswer.trim() ? userAnswer.trim().split(/\s+/).length : 0;
 
-    const totalAnswered = querySnap.size;
-    const totalQuestions = question.total; // Ensure this prop is passed to the component
-
-    if (totalAnswered < totalQuestions) {
-      toast.error("Answer all questions first", {
-        description: `You have answered ${totalAnswered} out of ${totalQuestions} questions`,
-      });
-    } else {
-      // Navigate to feedback page
-      window.location.href = `/interview/feedback/${id}`;
-    }
-  } catch (error) {
-    console.error("Error checking answers:", error);
-    toast.error("Error", { description: "Something went wrong." });
-  }
-};
-
-  
- 
   return (
-    <>
-      <div className="w-full flex flex-col items-center gap-4 md:gap-8 mt-2 md:mt-4">
-        <SaveModal
-          isOpen={open}
-          onClose={() => setOpen(false)}
-          loading={loading}
-          onConfirm={saveUserAnswer}
-        />
-        <div className="relative w-full max-w-[350px] h-[250px] md:h-[350px] aspect-video bg-white border border-gray-300 shadow-md rounded-xl flex items-center justify-center overflow-hidden transition-all duration-500 ease-in-out">
+    <div className="w-full grid grid-cols-1 lg:grid-cols-[248px_1fr] gap-5 items-start">
+      {/* Left rail: Compact optional webcam preview + unified voice controls */}
+      <div className="flex flex-col gap-3">
+        <div className="relative w-full aspect-[4/3] bg-slate-50 border border-slate-200/90 shadow-xs rounded-2xl flex items-center justify-center overflow-hidden">
           {isWebCamEnable ? (
             <Webcam
               onUserMedia={() => setIsWebCamEnable(true)}
-              onUserMediaError={() => setIsWebCamEnable(false)}
+              onUserMediaError={() => {
+                setIsWebCamEnable(false);
+                toast.error("Webcam access denied. Continuing without video preview.");
+              }}
               className="w-full h-full object-cover"
             />
           ) : (
-            <div className="flex flex-col items-center justify-center text-center text-gray-500 px-4">
-              <CameraOff className="w-12 h-12 md:w-16 md:h-16 mb-2 md:mb-3 text-gray-400" />
-              <p className="text-sm font-medium">Webcam is disabled</p>
-              <p className="text-xs text-muted-foreground">
-                Click the camera icon to enable Webcam & Mic
+            <div className="flex flex-col items-center justify-center text-center px-4">
+              <div className="h-11 w-11 rounded-full bg-slate-100 border border-slate-200/80 flex items-center justify-center mb-2.5">
+                <CameraOff className="w-5 h-5 text-slate-400" />
+              </div>
+              <p className="text-xs font-medium text-slate-600">Preview off</p>
+              <p className="text-[11px] text-slate-400 mt-0.5 leading-snug">
+                Local only · not recorded
               </p>
             </div>
           )}
         </div>
-        
-        <div className="flex items-center justify-center gap-1 p-1 rounded-lg bg-gray-100 bg-gray-100 gap-2 md:gap-3  px-2">
-           <TooltipButton
-    content={isWebCamEnable ? "Turn Off" : "Turn On"}
-    buttonVariant="default"
-    buttonClassName={
-      isWebCamEnable 
-        ? "bg-red-100 hover:bg-red-200 text-red-700" 
-        : "bg-green-100 hover:bg-green-200 text-green-700"
-    }
-    icon={
-      isWebCamEnable ? (
-        <VideoOff className="min-w-5 min-h-5" />
-      ) : (
-        <Video className="min-w-5 min-h-5" />
-      )
-    }
-    onClick={() => setIsWebCamEnable(!isWebCamEnable)}
-  />
 
-  {/* Recording Button */}
-  <TooltipButton
-    content={isRecording ? "Stop Recording" : "Start Recording"}
-    buttonVariant="default"
-    buttonClassName={
-      isRecording 
-        ? "bg-purple-100 hover:bg-purple-200 text-purple-700" 
-        : "bg-blue-100 hover:bg-blue-200 text-blue-700"
-    }
-    icon={
-      isRecording ? (
-        <Disc3Icon className="min-w-5 min-h-5 animate-spin" />
-      ) : (
-        <Mic className="min-w-5 min-h-5" />
-      )
-    }
-    
-    onClick={recordUserAnswer}
-  />
+        {/* Unified control bar */}
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200/90 bg-white px-2.5 py-2 shadow-xs">
+          <div className="flex items-center gap-1.5">
+            <TooltipButton
+              content={isWebCamEnable ? "Turn Off Preview" : "Turn On Preview"}
+              buttonVariant="ghost"
+              buttonClassName={
+                isWebCamEnable
+                  ? "h-9 w-9 rounded-lg bg-slate-100 text-slate-800 hover:bg-slate-200"
+                  : "h-9 w-9 rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+              }
+              icon={
+                isWebCamEnable ? (
+                  <VideoOff className="w-4 h-4" />
+                ) : (
+                  <Video className="w-4 h-4" />
+                )
+              }
+              onClick={() => setIsWebCamEnable(!isWebCamEnable)}
+            />
 
-  {/* Record Again Button */}
-  <TooltipButton
-    content="Record Again"
-    buttonVariant="default"
-    buttonClassName="bg-yellow-100 hover:bg-yellow-200 text-yellow-700"
-    icon={<RefreshCw className="min-w-5 min-h-5" />}
-    onClick={recordNewAnswer}
-  />
-  
-  {/* Save Result Button */}
-  <TooltipButton
-    content="Save Result"
-    buttonVariant="default"
-    buttonClassName="bg-sky-100 hover:bg-sky-200 text-sky-700"
-    icon={
-      isAiGenerating ? (
-        <Loader className="min-w-5 min-h-5 animate-spin" />
-      ) : (
-        <Save className="min-w-5 min-h-5" />
-      )
-    }
-    onClick={() => setOpen(!open)}
-    disbaled={!aiResult}
+            <TooltipButton
+              content={
+                !isSpeechSupported
+                  ? "Speech recognition unavailable (use text box)"
+                  : isRecording
+                    ? "Stop Recording"
+                    : "Record Answer"
+              }
+              disabled={isProcessing || disabled}
+              buttonVariant="ghost"
+              buttonClassName={
+                isRecording
+                  ? "h-9 w-9 rounded-lg bg-violet-600 text-white hover:bg-violet-700 ring-4 ring-violet-100"
+                  : "h-9 w-9 rounded-lg bg-violet-50 text-violet-700 hover:bg-violet-100"
+              }
+              icon={
+                isRecording ? (
+                  <Disc3Icon className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Mic className="w-4 h-4" />
+                )
+              }
+              onClick={handleToggleRecording}
+            />
+          </div>
+
+          <TooltipButton
+            content="Clear Answer"
+            disabled={isProcessing || disabled || (!userAnswer && !isRecording)}
+            buttonVariant="ghost"
+            buttonClassName="h-9 w-9 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+            icon={<RotateCcw className="w-4 h-4" />}
+            onClick={handleClearAndRestart}
           />
         </div>
 
-        <div className="w-full text-xs text-center text-muted-foreground text-red-500 px-2">
-          * Stop recording once done with answer
-        </div>
-        
-        <div className="w-full p-3 md:p-4 border rounded-md bg-gray-50">
-          <h2 className="text-base md:text-lg font-bold">Your Answer:</h2>
-          <p className="text-sm mt-1 md:mt-2 text-green-900 whitespace-normal break-words">
-            {userAnswer || "Start recording to see your answer here"}
-          </p>
-
-          {interimResult && (
-            <p className="text-xs md:text-sm text-gray-400 mt-1 md:mt-2">
-              <strong>Current Speech:</strong> {interimResult}
-            </p>
+        {/* Concise status hint */}
+        <div className="px-1 text-[11px] leading-snug">
+          {isRecording ? (
+            <span className="inline-flex items-center gap-1.5 font-medium text-violet-700">
+              <span className="h-2 w-2 rounded-full bg-violet-600 animate-pulse" />
+              Listening... click mic to stop
+            </span>
+          ) : !isSpeechSupported ? (
+            <span className="text-amber-700">
+              Voice input unavailable here — type your answer.
+            </span>
+          ) : speechError ? (
+            <span className="text-rose-600">
+              Mic error: {String(speechError)}
+            </span>
+          ) : (
+            <span className="text-slate-500">
+              Use the microphone to dictate or type your response.
+            </span>
           )}
         </div>
-       <div className=" md:-my-4 w-full text-end px-3 text-xs text-muted-foreground text-red-500 mb-1">
-  * Click Feedback Once Done with all 7 Questions
-</div>
-<div className=" md:-my-1  w-full text-end px-3 md:px-4">
-  <Button onClick={handleFeedbackRedirect}>
-    Feedback
-  </Button>
-</div>
- 
       </div>
-    </>
+
+      {/* Right panel: Focused answer composer */}
+      <div className="w-full rounded-2xl border border-slate-200/90 bg-white p-5 sm:p-6 shadow-xs space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <label
+            htmlFor={`answer-box-${questionKey}`}
+            className="text-sm font-semibold text-slate-800"
+          >
+            Your Answer
+          </label>
+          <span className="text-xs tabular-nums text-slate-400">
+            {wordCount} {wordCount === 1 ? "word" : "words"} · {userAnswer.trim().length} chars
+          </span>
+        </div>
+
+        <Textarea
+          id={`answer-box-${questionKey}`}
+          value={userAnswer}
+          onChange={(e) => setUserAnswer(e.target.value)}
+          disabled={isProcessing || disabled}
+          rows={7}
+          placeholder="Explain your approach, trade-offs, and reasoning clearly. Speak with the microphone or type here..."
+          className="min-h-[168px] rounded-xl border-slate-200 bg-slate-50/40 text-sm sm:text-[15px] leading-relaxed text-slate-900 placeholder:text-slate-400 focus-visible:border-violet-400 focus-visible:ring-violet-200 resize-y"
+        />
+
+        {interimResult && (
+          <div className="rounded-lg bg-violet-50/70 border border-violet-100 px-3 py-2 text-xs text-violet-900">
+            <span className="font-semibold">Live transcript:</span> {interimResult}
+          </div>
+        )}
+
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
+          <span className="text-xs text-slate-400">
+            {currentLength < 15
+              ? `Add at least ${15 - currentLength} more characters to continue`
+              : "Ready to submit"}
+          </span>
+
+          <Button
+            type="button"
+            onClick={handleSubmit}
+            disabled={isProcessing || disabled || currentLength < 15}
+            className="h-10 rounded-xl bg-violet-600 px-5 text-sm font-medium text-white shadow-xs hover:bg-violet-700 disabled:opacity-50"
+          >
+            {isProcessing ? (
+              <>
+                <Loader className="w-4 h-4 mr-2 animate-spin" />
+                Saving &amp; Preparing Next...
+              </>
+            ) : (
+              <>
+                <Send className="w-4 h-4 mr-2" />
+                {submitLabel}
+              </>
+            )}
+          </Button>
+        </div>
+      </div>
+    </div>
   );
 };
 

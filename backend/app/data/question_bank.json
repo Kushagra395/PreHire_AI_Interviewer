@@ -1,0 +1,1297 @@
+[
+  {
+    "id": "py-001",
+    "topic": "Python",
+    "subtopic": "Concurrency & GIL",
+    "difficulty": "medium",
+    "question": "What is Python's Global Interpreter Lock (GIL), and how does it affect CPU-bound versus I/O-bound programs?",
+    "reference_answer": "In CPython, the GIL is a mutex ensuring only one thread executes Python bytecode at a time. CPU-bound threads contend on the GIL and cannot run in parallel across CPU cores, so multiprocessing or C extensions (e.g., NumPy) are preferred. I/O-bound threads release the GIL during blocking waits, so threading or asyncio scales effectively.",
+    "key_concepts": ["CPython", "bytecode mutex", "CPU-bound", "I/O-bound", "multiprocessing", "asyncio"],
+    "evaluation_rubric": "Award high marks for distinguishing CPU vs I/O workloads, naming practical alternatives, and noting CPython specificity."
+  },
+  {
+    "id": "py-002",
+    "topic": "Python",
+    "subtopic": "Data Types & Mutability",
+    "difficulty": "easy",
+    "question": "What is the difference between mutable and immutable objects in Python, and why is using a mutable default argument risky?",
+    "reference_answer": "Mutable objects (list, dict, set) can change in place without changing identity, while immutable objects (int, str, tuple, frozenset) cannot. Default function arguments are evaluated once at function definition time, so a mutable default list/dict is shared across calls, causing unexpected state leakage; use None and initialize inside the function instead.",
+    "key_concepts": ["mutability", "object identity", "definition-time evaluation", "shared state", "None sentinel"],
+    "evaluation_rubric": "Look for clear examples of both types, explanation of definition-time binding, and the None sentinel fix."
+  },
+  {
+    "id": "py-003",
+    "topic": "Python",
+    "subtopic": "Iterators & Generators",
+    "difficulty": "medium",
+    "question": "How do generators differ from regular functions returning lists, and when should you use yield?",
+    "reference_answer": "Generators use yield to produce values lazily one at a time while preserving execution state, consuming O(1) extra memory regardless of sequence size. Lists materialize all elements upfront in memory. Use generators for large files, streaming pipelines, or infinite sequences where random indexing is unnecessary.",
+    "key_concepts": ["lazy evaluation", "yield", "memory efficiency", "iterator protocol", "streaming"],
+    "evaluation_rubric": "Assess understanding of lazy evaluation, state suspension, memory trade-offs, and practical streaming use cases."
+  },
+  {
+    "id": "py-004",
+    "topic": "Python",
+    "subtopic": "Decorators & Closures",
+    "difficulty": "medium",
+    "question": "How do Python decorators work under the hood, and why is functools.wraps recommended?",
+    "reference_answer": "A decorator is a higher-order callable that takes a function or class and returns a wrapped callable, using lexical closures to retain access to the original object. The @decorator syntax is shorthand for fn = decorator(fn). functools.wraps copies metadata such as __name__, __doc__, and annotations from the wrapped function to preserve debugging and introspection.",
+    "key_concepts": ["higher-order functions", "closures", "syntactic sugar", "functools.wraps", "metadata preservation"],
+    "evaluation_rubric": "Strong answers explain closure mechanics, syntactic desugaring, and metadata loss without functools.wraps."
+  },
+  {
+    "id": "py-005",
+    "topic": "Python",
+    "subtopic": "Memory Management",
+    "difficulty": "hard",
+    "question": "How does CPython manage memory and handle reference cycles?",
+    "reference_answer": "CPython primarily uses reference counting: objects are freed immediately when their reference count drops to zero. Because reference counting alone cannot reclaim reference cycles (A references B and B references A), CPython pairs it with a cyclic generational garbage collector (generations 0, 1, 2) that periodically scans container objects and breaks unreachable cycles.",
+    "key_concepts": ["reference counting", "reference cycles", "generational GC", "generations 0-2", "container tracking"],
+    "evaluation_rubric": "Check for both reference counting and generational cyclic GC, plus why cycles break naive counting."
+  },
+  {
+    "id": "py-006",
+    "topic": "Python",
+    "subtopic": "Copying Objects",
+    "difficulty": "easy",
+    "question": "Explain the difference between a shallow copy and a deep copy in Python.",
+    "reference_answer": "A shallow copy (list.copy(), copy.copy()) creates a new outer container but keeps references to the same nested inner objects. A deep copy (copy.deepcopy()) recursively duplicates both the outer container and all nested mutable objects so mutations in the copy never affect the original.",
+    "key_concepts": ["shallow copy", "deep copy", "shared nested references", "copy module"],
+    "evaluation_rubric": "Must distinguish outer vs nested object references and give a mutation example."
+  },
+  {
+    "id": "py-007",
+    "topic": "Python",
+    "subtopic": "Context Managers",
+    "difficulty": "easy",
+    "question": "What problem does the 'with' statement solve, and how do you implement a custom context manager?",
+    "reference_answer": "The 'with' statement guarantees deterministic resource setup and cleanup (e.g., closing files, releasing locks, rolling back transactions) even when exceptions occur. You implement it via __enter__ and __exit__ methods on a class, or with the @contextmanager decorator from contextlib around a yield.",
+    "key_concepts": ["resource cleanup", "__enter__", "__exit__", "exception safety", "contextlib.contextmanager"],
+    "evaluation_rubric": "Expect exception-safe cleanup explanation and either class-based or decorator-based implementation."
+  },
+  {
+    "id": "py-008",
+    "topic": "Python",
+    "subtopic": "Async Programming",
+    "difficulty": "hard",
+    "question": "How does asyncio's event loop achieve concurrency on a single thread, and what happens if you run blocking code inside an async def coroutine?",
+    "reference_answer": "asyncio uses cooperative multitasking on a single-threaded event loop: coroutines explicitly yield control at await points when waiting on non-blocking I/O, allowing other tasks to run. Running blocking synchronous calls (e.g., time.sleep, heavy CPU work, sync DB drivers) stalls the entire event loop, freezing all concurrent tasks; offload them with asyncio.to_thread or ProcessPoolExecutor.",
+    "key_concepts": ["event loop", "cooperative multitasking", "await", "blocking calls", "asyncio.to_thread"],
+    "evaluation_rubric": "Look for cooperative scheduling, event-loop starvation diagnosis, and proper offloading strategies."
+  },
+
+  {
+    "id": "js-001",
+    "topic": "JavaScript",
+    "subtopic": "Event Loop",
+    "difficulty": "medium",
+    "question": "Explain the JavaScript event loop, including the difference between microtasks and macrotasks.",
+    "reference_answer": "JavaScript executes code on a single call stack. Asynchronous callbacks are queued in the task (macrotask) queue (setTimeout, I/O events) or the microtask queue (Promise.then/catch/finally, queueMicrotask). After the stack empties, the event loop drains the entire microtask queue before picking the next macrotask.",
+    "key_concepts": ["call stack", "microtask queue", "macrotask queue", "Promises", "setTimeout priority"],
+    "evaluation_rubric": "Strong answers accurately state that all microtasks run before the next macrotask."
+  },
+  {
+    "id": "js-002",
+    "topic": "JavaScript",
+    "subtopic": "Closures",
+    "difficulty": "easy",
+    "question": "What is a closure in JavaScript, and give a practical use case.",
+    "reference_answer": "A closure is a function bundled with references to its lexical environment, allowing it to access outer-scope variables even after the outer function has returned. Practical uses include data encapsulation/private state, function factories, memoization caches, and event handlers/debouncing.",
+    "key_concepts": ["lexical scope", "retained outer variables", "encapsulation", "memoization", "callbacks"],
+    "evaluation_rubric": "Check for accurate definition plus at least one concrete engineering use case."
+  },
+  {
+    "id": "js-003",
+    "topic": "JavaScript",
+    "subtopic": "Promises & Async/Await",
+    "difficulty": "medium",
+    "question": "Compare Promise.all, Promise.allSettled, and Promise.race, and when would you pick each?",
+    "reference_answer": "Promise.all resolves when all promises succeed and rejects immediately on the first rejection (fail-fast). Promise.allSettled waits for every promise to finish and returns status objects for both fulfilled and rejected results. Promise.race settles as soon as the first promise settles (fulfilled or rejected), useful for timeouts.",
+    "key_concepts": ["Promise.all", "Promise.allSettled", "Promise.race", "fail-fast", "timeout pattern"],
+    "evaluation_rubric": "Must distinguish settlement/rejection semantics and match each to a real scenario."
+  },
+  {
+    "id": "js-004",
+    "topic": "JavaScript",
+    "subtopic": "Scope & Hoisting",
+    "difficulty": "easy",
+    "question": "What is the difference between var, let, and const, including the Temporal Dead Zone (TDZ)?",
+    "reference_answer": "var is function-scoped, allows redeclaration, and is hoisted initialized as undefined. let and const are block-scoped, cannot be redeclared in the same scope, and remain in the Temporal Dead Zone from block entry until declaration (throwing ReferenceError if accessed early). const prevents binding reassignment, not mutation of nested object properties.",
+    "key_concepts": ["function vs block scope", "hoisting", "Temporal Dead Zone", "binding immutability"],
+    "evaluation_rubric": "Verify scoping, TDZ behavior, and const binding vs deep immutability distinction."
+  },
+  {
+    "id": "js-005",
+    "topic": "JavaScript",
+    "subtopic": "this & Binding",
+    "difficulty": "medium",
+    "question": "How does 'this' binding differ between regular functions and arrow functions?",
+    "reference_answer": "Regular functions bind 'this' dynamically based on call site (method call, standalone/strict mode undefined, new constructor, or explicit call/apply/bind). Arrow functions do not have their own 'this'; they lexically inherit 'this' from the enclosing scope and cannot be rebound with call/apply/bind or used as constructors.",
+    "key_concepts": ["dynamic call-site binding", "lexical this", "call/apply/bind", "arrow functions"],
+    "evaluation_rubric": "Assess understanding of call-site rules versus lexical inheritance."
+  },
+  {
+    "id": "js-006",
+    "topic": "JavaScript",
+    "subtopic": "Prototypes",
+    "difficulty": "hard",
+    "question": "How does prototypal inheritance work in JavaScript, and how do ES6 classes map to it?",
+    "reference_answer": "Every object has an internal [[Prototype]] link to another object (or null). Property lookups walk up the prototype chain until found or reaching null. ES6 classes are syntactic sugar over constructor functions and prototype chains: methods defined on a class live on Constructor.prototype, shared across instances.",
+    "key_concepts": ["prototype chain", "[[Prototype]]", "Object.create", "ES6 class sugar", "shared methods"],
+    "evaluation_rubric": "Expect explanation of lookup delegation and class-to-prototype equivalence."
+  },
+  {
+    "id": "js-007",
+    "topic": "JavaScript",
+    "subtopic": "Performance Patterns",
+    "difficulty": "easy",
+    "question": "What is the difference between debouncing and throttling, and give examples of each.",
+    "reference_answer": "Debouncing delays execution until a quiet period passes after the last event—ideal for search autocomplete inputs or window resize end. Throttling enforces at most one execution per fixed interval regardless of event bursts—ideal for scroll tracking or button spam prevention.",
+    "key_concepts": ["debounce", "throttle", "rate limiting UI events", "search autocomplete", "scroll handler"],
+    "evaluation_rubric": "Clear timing contrast and matching UI examples."
+  },
+  {
+    "id": "js-008",
+    "topic": "JavaScript",
+    "subtopic": "Equality & Coercion",
+    "difficulty": "hard",
+    "question": "How do == and === differ, and what edge cases exist even with strict equality (===)?",
+    "reference_answer": "Loose equality (==) performs abstract type coercion before comparing, causing surprises like '' == 0 or null == undefined. Strict equality (===) checks type and value without coercion. Even with ===, NaN === NaN is false, +0 === -0 is true, and objects compare by reference; Object.is fixes NaN and signed zero edge cases.",
+    "key_concepts": ["type coercion", "strict equality", "reference comparison", "NaN", "Object.is"],
+    "evaluation_rubric": "Strong answers mention reference equality plus NaN/-0 behavior and Object.is."
+  },
+
+  {
+    "id": "react-001",
+    "topic": "React",
+    "subtopic": "Hooks & Memoization",
+    "difficulty": "medium",
+    "question": "How do useMemo and useCallback differ, and when can overusing them hurt performance?",
+    "reference_answer": "useMemo caches the return value of an expensive computation across renders, while useCallback caches a function reference. Neither prevents a component from re-rendering alone; they help maintain referential equality for React.memo children or hook dependency arrays. Overusing them adds memory allocation and dependency comparison overhead on cheap operations.",
+    "key_concepts": ["useMemo", "useCallback", "referential equality", "React.memo", "memoization overhead"],
+    "evaluation_rubric": "Distinguish value vs function caching and note when memoization is counterproductive."
+  },
+  {
+    "id": "react-002",
+    "topic": "React",
+    "subtopic": "Reconciliation & Keys",
+    "difficulty": "easy",
+    "question": "Why are stable keys required in React lists, and what bugs happen when using array indices as keys?",
+    "reference_answer": "Keys let React's reconciliation algorithm match list elements across renders by identity rather than position. Using array indices breaks when items are inserted, deleted, or reordered, causing mismatched component state (like inputs or checkboxes), wrong animations, and unnecessary DOM updates.",
+    "key_concepts": ["reconciliation", "element identity", "array index key pitfall", "state mismatch"],
+    "evaluation_rubric": "Expect a concrete bug caused by reordering/deletion with index keys."
+  },
+  {
+    "id": "react-003",
+    "topic": "React",
+    "subtopic": "useEffect & Lifecycle",
+    "difficulty": "medium",
+    "question": "What are common mistakes with useEffect dependency arrays, and why are cleanup functions important?",
+    "reference_answer": "Common mistakes include omitting referenced values (causing stale closures), putting freshly recreated objects/functions in deps (causing infinite loops), or using useEffect for derived state that should be computed during render. Cleanup functions cancel subscriptions, timers, or AbortControllers before the next effect run or unmount to prevent memory leaks and race conditions.",
+    "key_concepts": ["stale closures", "dependency array", "infinite loop", "AbortController cleanup", "derived state"],
+    "evaluation_rubric": "Highlight stale closures, race conditions, cleanup execution timing, and avoiding unnecessary effects."
+  },
+  {
+    "id": "react-004",
+    "topic": "React",
+    "subtopic": "State Management",
+    "difficulty": "medium",
+    "question": "When should you lift state up, use React Context, or adopt an external store like Zustand or Redux?",
+    "reference_answer": "Keep state local where possible and lift it up when a few nearby siblings share it. React Context fits low-frequency global values (theme, locale, auth user) without prop drilling, though context updates re-render all consumers. For high-frequency, complex, or sliced global state, external stores like Zustand or Redux Toolkit provide selector subscriptions and predictable devtools.",
+    "key_concepts": ["prop drilling", "Context re-render trade-off", "selector subscriptions", "Zustand/Redux"],
+    "evaluation_rubric": "Look for nuanced trade-offs based on update frequency and tree scope."
+  },
+  {
+    "id": "react-005",
+    "topic": "React",
+    "subtopic": "Forms",
+    "difficulty": "easy",
+    "question": "Compare controlled and uncontrolled components in React forms.",
+    "reference_answer": "Controlled components store form state in React (value + onChange), enabling instant validation, conditional UI, and single source of truth at the cost of re-renders on input changes. Uncontrolled components let the DOM hold state and read values via refs on submit (often used by libraries like react-hook-form for fewer re-renders).",
+    "key_concepts": ["controlled input", "uncontrolled ref", "validation trade-off", "re-render cost"],
+    "evaluation_rubric": "Clear comparison of state ownership and when to choose each."
+  },
+  {
+    "id": "react-006",
+    "topic": "React",
+    "subtopic": "Rendering Performance",
+    "difficulty": "hard",
+    "question": "How would you diagnose and fix sluggish re-renders in a large React dashboard?",
+    "reference_answer": "Start by measuring with React DevTools Profiler to identify wasted renders and expensive commits. Fixes include pushing state closer to leaf consumers, virtualizing large lists (react-window/TanStack Virtual), wrapping pure rows with React.memo plus stable callbacks, splitting contexts, code-splitting routes with lazy/Suspense, and using useTransition for non-urgent updates.",
+    "key_concepts": ["React Profiler", "virtualization", "state colocation", "React.memo", "useTransition"],
+    "evaluation_rubric": "Strong answers emphasize profiling before optimizing and combine multiple targeted fixes."
+  },
+  {
+    "id": "react-007",
+    "topic": "React",
+    "subtopic": "Concurrent Features",
+    "difficulty": "hard",
+    "question": "What problem does React's useTransition solve compared to debouncing user input?",
+    "reference_answer": "useTransition marks secondary state updates (like filtering a large list) as non-urgent so React keeps typing responsive while interrupting slow background renders. Unlike debouncing, it does not introduce an artificial fixed delay and adapts directly to the user's device speed.",
+    "key_concepts": ["concurrent rendering", "urgent vs transition updates", "interruptible render", "debounce comparison"],
+    "evaluation_rubric": "Distinguish interruptible rendering priority from fixed time-delay debouncing."
+  },
+  {
+    "id": "react-008",
+    "topic": "React",
+    "subtopic": "Error Handling",
+    "difficulty": "easy",
+    "question": "What are Error Boundaries in React, and what kinds of errors do they NOT catch?",
+    "reference_answer": "Error Boundaries are class components (or libraries like react-error-boundary) implementing getDerivedStateFromError/componentDidCatch to catch render, lifecycle, and constructor errors in descendant trees and show fallback UI. They do NOT catch errors inside event handlers, asynchronous callbacks/promises, SSR, or inside the boundary itself.",
+    "key_concepts": ["componentDidCatch", "fallback UI", "event handlers limitation", "async errors limitation"],
+    "evaluation_rubric": "Expect both purpose and explicit limitations."
+  },
+
+  {
+    "id": "node-001",
+    "topic": "Node.js",
+    "subtopic": "Event Loop & libuv",
+    "difficulty": "medium",
+    "question": "How does Node.js handle thousands of concurrent I/O connections with a single JavaScript thread?",
+    "reference_answer": "Node.js delegates non-blocking OS I/O (sockets, timers) to libuv's event loop and uses a small thread pool for blocking operations like filesystem calls, DNS lookup, and crypto. Callbacks resume on the main JS thread when I/O completes, avoiding one-thread-per-request memory overhead.",
+    "key_concepts": ["libuv", "non-blocking I/O", "thread pool", "event loop", "scalability"],
+    "evaluation_rubric": "Check for distinction between OS async I/O and libuv's worker pool."
+  },
+  {
+    "id": "node-002",
+    "topic": "Node.js",
+    "subtopic": "Streams & Backpressure",
+    "difficulty": "hard",
+    "question": "Why are Node.js Streams preferred for large file uploads/downloads, and what is backpressure?",
+    "reference_answer": "Streams process data chunk-by-chunk instead of buffering entire payloads in RAM, keeping memory usage bounded and reducing time-to-first-byte. Backpressure occurs when a readable stream produces data faster than a writable stream can consume it; pipe() or stream.pipeline() pauses reading until the writable emits 'drain'.",
+    "key_concepts": ["chunk processing", "memory bounds", "backpressure", "pipeline()", "drain event"],
+    "evaluation_rubric": "Must explain memory benefit and backpressure signaling."
+  },
+  {
+    "id": "node-003",
+    "topic": "Node.js",
+    "subtopic": "Express Middleware",
+    "difficulty": "easy",
+    "question": "How does middleware execution work in Express, and how are error-handling middlewares recognized?",
+    "reference_answer": "Express runs middleware sequentially in registration order, each receiving (req, res, next). Calling next() passes control onward; failing to send a response or call next() hangs the request. Error-handling middleware has four parameters (err, req, res, next) and is invoked when next(err) is called or synchronous errors occur.",
+    "key_concepts": ["req/res/next", "execution order", "4-argument error handler", "hanging requests"],
+    "evaluation_rubric": "Expect ordering, next() flow, and 4-arg error middleware signature."
+  },
+  {
+    "id": "node-004",
+    "topic": "Node.js",
+    "subtopic": "Scaling CPU Work",
+    "difficulty": "medium",
+    "question": "How do you prevent CPU-intensive tasks from blocking a Node.js API server?",
+    "reference_answer": "Offload heavy computation to Worker Threads (shared memory via SharedArrayBuffer), child processes, or external background job queues (BullMQ/SQS/separate microservice) so the event loop stays responsive to HTTP traffic. For multi-core throughput of lightweight requests, run multiple instances via Cluster mode or a container orchestrator.",
+    "key_concepts": ["worker threads", "job queues", "cluster mode", "event loop blocking"],
+    "evaluation_rubric": "Should differentiate scaling I/O across cores vs offloading blocking CPU work."
+  },
+  {
+    "id": "node-005",
+    "topic": "Node.js",
+    "subtopic": "Modules",
+    "difficulty": "easy",
+    "question": "What are the main differences between CommonJS (require) and ES Modules (import) in Node.js?",
+    "reference_answer": "CommonJS loads synchronously at runtime using require/module.exports and copies exported primitive values. ES Modules are statically analyzable, load asynchronously, support top-level await, live read-only bindings, and enable better tree-shaking in bundlers.",
+    "key_concepts": ["CommonJS", "ESM", "static analysis", "tree shaking", "top-level await"],
+    "evaluation_rubric": "Compare sync vs async loading, live bindings, and static analysis."
+  },
+  {
+    "id": "node-006",
+    "topic": "Node.js",
+    "subtopic": "Async Error Handling",
+    "difficulty": "medium",
+    "question": "What happens to unhandled promise rejections in modern Node.js, and how should API services handle errors reliably?",
+    "reference_answer": "Since Node.js 15+, unhandled promise rejections crash the process by default. API services should wrap async handlers (or use Express 5), centralize error middleware, distinguish operational errors from programmer bugs, log structured context, and implement graceful shutdown on SIGTERM/uncaughtException.",
+    "key_concepts": ["unhandledRejection", "operational vs programmer errors", "graceful shutdown", "SIGTERM"],
+    "evaluation_rubric": "Look for process-exit awareness and structured error-handling strategy."
+  },
+  {
+    "id": "node-007",
+    "topic": "Node.js",
+    "subtopic": "Security",
+    "difficulty": "medium",
+    "question": "What key security practices should you enforce in a production Node.js REST API?",
+    "reference_answer": "Validate and sanitize all inputs with schemas (Zod/Joi), use parameterized queries to avoid SQL/NoSQL injection, configure strict CORS and security headers (Helmet), enforce rate limiting, verify JWTs server-side with strong secrets, avoid eval/shell interpolation, and keep dependencies patched (npm audit).",
+    "key_concepts": ["input validation", "CORS", "Helmet", "rate limiting", "injection prevention"],
+    "evaluation_rubric": "Breadth of realistic API defenses without vague buzzwords."
+  },
+  {
+    "id": "node-008",
+    "topic": "Node.js",
+    "subtopic": "Event Loop Phases",
+    "difficulty": "hard",
+    "question": "Compare process.nextTick(), Promise microtasks, and setImmediate() execution order in Node.js.",
+    "reference_answer": "process.nextTick callbacks run immediately after the current operation finishes, before Promise microtasks and before the event loop moves to the next phase (so recursive nextTick calls can starve I/O). Promise microtasks drain next. setImmediate runs in the 'check' phase after poll/I/O callbacks.",
+    "key_concepts": ["process.nextTick", "microtask queue", "setImmediate", "I/O starvation"],
+    "evaluation_rubric": "Accurate ordering and awareness of nextTick starvation risk."
+  },
+
+  {
+    "id": "sql-001",
+    "topic": "SQL",
+    "subtopic": "Joins",
+    "difficulty": "easy",
+    "question": "Explain the difference between INNER JOIN, LEFT JOIN, RIGHT JOIN, and FULL OUTER JOIN.",
+    "reference_answer": "INNER JOIN returns only rows with matching keys in both tables. LEFT JOIN returns all left rows plus matched right rows (NULL when unmatched). RIGHT JOIN mirrors that for the right table. FULL OUTER JOIN returns all rows from both tables, filling unmatched columns with NULLs.",
+    "key_concepts": ["INNER JOIN", "LEFT JOIN", "NULL padding", "FULL OUTER JOIN"],
+    "evaluation_rubric": "Accurate row-preservation semantics with NULL handling."
+  },
+  {
+    "id": "sql-002",
+    "topic": "SQL",
+    "subtopic": "Filtering & Grouping",
+    "difficulty": "easy",
+    "question": "What is the difference between WHERE and HAVING clauses in SQL?",
+    "reference_answer": "WHERE filters individual rows before GROUP BY and aggregation occur, so it cannot reference aggregate functions like COUNT or SUM. HAVING filters grouped results after aggregation. Filtering early in WHERE reduces work before grouping.",
+    "key_concepts": ["pre-aggregation filter", "post-aggregation filter", "GROUP BY", "query performance"],
+    "evaluation_rubric": "Clear distinction in logical execution order and aggregate usage."
+  },
+  {
+    "id": "sql-003",
+    "topic": "SQL",
+    "subtopic": "Window Functions",
+    "difficulty": "medium",
+    "question": "How do window functions differ from GROUP BY, and compare ROW_NUMBER, RANK, and DENSE_RANK.",
+    "reference_answer": "GROUP BY collapses rows into one summary row per group, while window functions compute aggregates/rankings across a partition while preserving every original row. For tied values (e.g., 100, 100, 90): ROW_NUMBER gives 1,2,3; RANK gives 1,1,3 (skips); DENSE_RANK gives 1,1,2 (no gaps).",
+    "key_concepts": ["OVER PARTITION BY", "row preservation", "ROW_NUMBER", "RANK", "DENSE_RANK"],
+    "evaluation_rubric": "Must show exact tie-breaking output for all three ranking functions."
+  },
+  {
+    "id": "sql-004",
+    "topic": "SQL",
+    "subtopic": "Indexing & Optimization",
+    "difficulty": "medium",
+    "question": "How does a composite B-tree index on (a, b, c) behave for different WHERE clauses?",
+    "reference_answer": "B-tree composite indexes follow the leftmost prefix rule: queries filtering on (a), (a, b), or (a, b, c) can use the index efficiently. Filtering only on (b) or (c) usually cannot use the index for seeks (only full scan/skip scan). Put high-selectivity equality columns before range columns.",
+    "key_concepts": ["leftmost prefix rule", "composite index", "selectivity", "equality before range"],
+    "evaluation_rubric": "Expect leftmost prefix rule and equality-vs-range column ordering."
+  },
+  {
+    "id": "sql-005",
+    "topic": "SQL",
+    "subtopic": "Query Execution Order",
+    "difficulty": "easy",
+    "question": "What is the logical execution order of a SQL SELECT statement?",
+    "reference_answer": "FROM/JOIN -> WHERE -> GROUP BY -> HAVING -> SELECT (window functions & aliases) -> DISTINCT -> ORDER BY -> LIMIT/OFFSET. This explains why SELECT aliases generally cannot be referenced in WHERE.",
+    "key_concepts": ["FROM/JOIN", "WHERE", "GROUP BY", "HAVING", "SELECT", "ORDER BY"],
+    "evaluation_rubric": "Correct sequence and connection to alias visibility."
+  },
+  {
+    "id": "sql-006",
+    "topic": "SQL",
+    "subtopic": "Query Debugging",
+    "difficulty": "hard",
+    "question": "A SQL query suddenly became slow in production. How do you systematically diagnose and fix it?",
+    "reference_answer": "Run EXPLAIN / EXPLAIN ANALYZE to compare estimated vs actual row counts and inspect scan types (Seq Scan vs Index Scan), sort spills, or nested-loop blowups. Check stale statistics (ANALYZE), missing/non-sargable predicates (wrapping indexed columns in functions), N+1 query patterns, lock contention, or missing composite/covering indexes.",
+    "key_concepts": ["EXPLAIN ANALYZE", "non-sargable queries", "stale statistics", "covering index", "lock contention"],
+    "evaluation_rubric": "Systematic measurement-first approach rather than blindly adding indexes."
+  },
+  {
+    "id": "sql-007",
+    "topic": "SQL",
+    "subtopic": "NULL Semantics",
+    "difficulty": "medium",
+    "question": "Why can NOT IN return zero rows when a subquery contains NULL, and how do you avoid that bug?",
+    "reference_answer": "SQL uses three-valued logic (TRUE, FALSE, UNKNOWN). x NOT IN (1, NULL) evaluates to x <> 1 AND x <> NULL -> UNKNOWN, which filters out every row. Use NOT EXISTS or filter WHERE col IS NOT NULL inside the subquery to avoid the trap.",
+    "key_concepts": ["three-valued logic", "UNKNOWN", "NOT IN vs NOT EXISTS", "NULL pitfall"],
+    "evaluation_rubric": "Explain UNKNOWN evaluation and provide NOT EXISTS fix."
+  },
+  {
+    "id": "sql-008",
+    "topic": "SQL",
+    "subtopic": "CTEs & Subqueries",
+    "difficulty": "hard",
+    "question": "When would you use a Common Table Expression (CTE), and how do recursive CTEs work?",
+    "reference_answer": "CTEs (WITH clause) improve readability and modularity for multi-step queries and can be referenced multiple times. Recursive CTEs combine an anchor member with a recursive member via UNION ALL to traverse hierarchical/graph data (org charts, category trees, shortest paths) until no new rows are produced.",
+    "key_concepts": ["WITH clause", "recursive CTE", "anchor member", "UNION ALL", "hierarchies"],
+    "evaluation_rubric": "Highlight anchor + recursive structure and termination/cycle risk."
+  },
+
+  {
+    "id": "dbms-001",
+    "topic": "DBMS",
+    "subtopic": "ACID Properties",
+    "difficulty": "easy",
+    "question": "Explain ACID properties in a relational database with a concrete bank transfer example.",
+    "reference_answer": "Atomicity ensures debit and credit both succeed or both roll back. Consistency keeps invariants valid (total balance, constraints). Isolation prevents concurrent transfers from reading partial/corrupt states. Durability guarantees committed changes survive crashes via Write-Ahead Logging (WAL).",
+    "key_concepts": ["Atomicity", "Consistency", "Isolation", "Durability", "WAL"],
+    "evaluation_rubric": "Each letter clearly defined and mapped to the transfer scenario."
+  },
+  {
+    "id": "dbms-002",
+    "topic": "DBMS",
+    "subtopic": "Normalization",
+    "difficulty": "medium",
+    "question": "Explain 1NF, 2NF, 3NF, and BCNF, and when you might intentionally denormalize.",
+    "reference_answer": "1NF requires atomic column values and no repeating groups. 2NF removes partial dependencies on composite primary keys. 3NF removes transitive dependencies (non-key -> non-key). BCNF requires every determinant to be a candidate key. Denormalization trades write anomalies and storage duplication for faster read-heavy analytics or avoiding expensive joins.",
+    "key_concepts": ["atomic values", "partial dependency", "transitive dependency", "BCNF", "denormalization trade-off"],
+    "evaluation_rubric": "Check accurate progression of normal forms plus realistic denormalization rationale."
+  },
+  {
+    "id": "dbms-003",
+    "topic": "DBMS",
+    "subtopic": "Isolation Levels",
+    "difficulty": "hard",
+    "question": "Compare Read Uncommitted, Read Committed, Repeatable Read, and Serializable isolation levels and the anomalies they prevent.",
+    "reference_answer": "Read Uncommitted allows dirty reads. Read Committed prevents dirty reads but allows non-repeatable and phantom reads. Repeatable Read prevents dirty and non-repeatable reads (MVCC snapshots prevent phantoms in some engines like Postgres, though write skew remains). Serializable prevents all anomalies via 2PL or SSI at higher contention cost.",
+    "key_concepts": ["dirty read", "non-repeatable read", "phantom read", "write skew", "MVCC"],
+    "evaluation_rubric": "Strong answers map anomalies accurately and mention MVCC/write skew nuance."
+  },
+  {
+    "id": "dbms-004",
+    "topic": "DBMS",
+    "subtopic": "Indexing Structures",
+    "difficulty": "medium",
+    "question": "Why do relational databases predominantly use B+ Trees instead of hash indexes or binary search trees?",
+    "reference_answer": "B+ Trees have high fan-out matching disk page sizes, keeping tree height tiny (3–4 disk reads for millions of rows). Unlike hash indexes, B+ Trees efficiently support range queries, ORDER BY, and prefix lookups because leaf nodes store sorted keys linked sequentially. Hash indexes only support exact equality.",
+    "key_concepts": ["B+ tree", "disk page fan-out", "range queries", "linked leaves", "hash index limitation"],
+    "evaluation_rubric": "Look for disk I/O alignment and range scan superiority."
+  },
+  {
+    "id": "dbms-005",
+    "topic": "DBMS",
+    "subtopic": "Concurrency Control",
+    "difficulty": "hard",
+    "question": "Compare optimistic locking, pessimistic locking, and MVCC.",
+    "reference_answer": "Pessimistic locking acquires locks upfront (SELECT ... FOR UPDATE), preventing conflicts at the cost of blocking/deadlocks under high contention. Optimistic locking reads without locks and checks a version column on write, retrying on conflict—great for low contention. MVCC keeps row versions so readers never block writers and writers never block readers.",
+    "key_concepts": ["pessimistic locking", "optimistic version check", "MVCC", "readers don't block writers"],
+    "evaluation_rubric": "Trade-offs based on read/write contention ratio."
+  },
+  {
+    "id": "dbms-006",
+    "topic": "DBMS",
+    "subtopic": "Deadlocks",
+    "difficulty": "medium",
+    "question": "How do database deadlocks happen, and how can databases and applications prevent or recover from them?",
+    "reference_answer": "Deadlocks happen when two or more transactions hold locks the others wait on in a cycle. Databases detect them via wait-for graphs (or lock timeouts) and abort one victim transaction. Applications prevent them by acquiring locks in a consistent canonical order, keeping transactions short, and retrying aborted transactions.",
+    "key_concepts": ["cyclic lock wait", "wait-for graph", "victim abort", "canonical lock ordering"],
+    "evaluation_rubric": "Explain cycle formation, detection, and canonical lock ordering."
+  },
+  {
+    "id": "dbms-007",
+    "topic": "DBMS",
+    "subtopic": "Keys & Integrity",
+    "difficulty": "easy",
+    "question": "Differentiate between Primary Key, Candidate Key, Super Key, and Foreign Key.",
+    "reference_answer": "A Super Key is any attribute set uniquely identifying a row. A Candidate Key is a minimal Super Key (no redundant attribute). The Primary Key is the chosen Candidate Key. A Foreign Key references a key in another table to enforce referential integrity.",
+    "key_concepts": ["super key", "candidate key", "primary key", "foreign key", "referential integrity"],
+    "evaluation_rubric": "Clean minimality distinction between super and candidate keys."
+  },
+  {
+    "id": "dbms-008",
+    "topic": "DBMS",
+    "subtopic": "Crash Recovery",
+    "difficulty": "hard",
+    "question": "What is Write-Ahead Logging (WAL), and how does ARIES-style recovery use redo and undo?",
+    "reference_answer": "WAL requires all modifications to be durably written to a sequential log before dirty data pages flush to disk. After a crash, recovery replays (REDO) committed and in-flight operations from the last checkpoint to restore state, then rolls back (UNDO) uncommitted transactions to guarantee atomicity and durability.",
+    "key_concepts": ["WAL", "sequential I/O", "checkpoints", "REDO phase", "UNDO phase"],
+    "evaluation_rubric": "Must explain log-before-data rule and both REDO/UNDO purposes."
+  },
+
+  {
+    "id": "os-001",
+    "topic": "Operating Systems",
+    "subtopic": "Processes & Threads",
+    "difficulty": "easy",
+    "question": "What is the difference between a process and a thread, including memory sharing and context switching cost?",
+    "reference_answer": "A process has an isolated virtual address space, file descriptors, and resources. Threads live inside a process and share heap, code, and global memory while maintaining separate stacks and registers. Thread context switches are cheaper than process switches because the address space (TLB/page tables) doesn't need replacing, though shared memory requires synchronization.",
+    "key_concepts": ["isolated address space", "shared heap", "private stack", "TLB flush", "context switch"],
+    "evaluation_rubric": "Expect memory isolation vs sharing and TLB/context-switch cost."
+  },
+  {
+    "id": "os-002",
+    "topic": "Operating Systems",
+    "subtopic": "Deadlocks",
+    "difficulty": "medium",
+    "question": "State the four Coffman conditions required for a deadlock and how breaking one prevents it.",
+    "reference_answer": "1) Mutual Exclusion, 2) Hold and Wait, 3) No Preemption, 4) Circular Wait. Deadlock cannot occur if at least one fails—for example, breaking Circular Wait by imposing a global lock acquisition ordering across resources.",
+    "key_concepts": ["mutual exclusion", "hold and wait", "no preemption", "circular wait", "resource ordering"],
+    "evaluation_rubric": "All four conditions named accurately plus practical prevention example."
+  },
+  {
+    "id": "os-003",
+    "topic": "Operating Systems",
+    "subtopic": "Virtual Memory",
+    "difficulty": "medium",
+    "question": "How does virtual memory work with paging, page tables, the TLB, and page faults?",
+    "reference_answer": "Virtual memory maps each process's logical addresses to physical RAM frames via page tables managed by the MMU. The TLB caches recent virtual-to-physical translations for speed. If a referenced page is not in RAM, a page fault traps to the OS, which loads the page from disk/swap and updates the page table.",
+    "key_concepts": ["MMU", "page table", "TLB", "page fault", "thrashing"],
+    "evaluation_rubric": "Clear end-to-end address translation flow including TLB hit/miss and fault handling."
+  },
+  {
+    "id": "os-004",
+    "topic": "Operating Systems",
+    "subtopic": "Synchronization",
+    "difficulty": "medium",
+    "question": "Compare a mutex, a semaphore, and a spinlock. When is each appropriate?",
+    "reference_answer": "A mutex enforces exclusive ownership (only the locking thread unlocks it) and sleeps while waiting. A semaphore uses a counter (binary or counting) allowing signaling across threads and bounded resource pools. A spinlock busy-waits in a loop—only sensible on multicore systems for tiny critical sections shorter than a context switch.",
+    "key_concepts": ["mutex ownership", "counting semaphore", "spinlock busy-wait", "critical section length"],
+    "evaluation_rubric": "Distinguish ownership, counting/signaling, and sleep vs busy-wait."
+  },
+  {
+    "id": "os-005",
+    "topic": "Operating Systems",
+    "subtopic": "Scheduling",
+    "difficulty": "easy",
+    "question": "Compare Round Robin, Shortest Job First, and Multi-Level Feedback Queue CPU scheduling.",
+    "reference_answer": "Round Robin gives each ready process a fixed time quantum for fairness and responsiveness, though too small a quantum raises switch overhead. SJF minimizes average wait time but requires knowing burst durations and can starve long jobs. MLFQ dynamically adjusts priority queues based on CPU behavior, favoring interactive I/O-bound tasks without starving batch jobs.",
+    "key_concepts": ["time quantum", "starvation", "SJF optimality", "MLFQ feedback"],
+    "evaluation_rubric": "Identify trade-offs across fairness, latency, throughput, and starvation."
+  },
+  {
+    "id": "os-006",
+    "topic": "Operating Systems",
+    "subtopic": "IPC",
+    "difficulty": "medium",
+    "question": "What are the primary Inter-Process Communication (IPC) mechanisms and their trade-offs?",
+    "reference_answer": "Pipes/FIFOs are simple byte streams for related/local processes. Message queues pass structured messages asynchronously. Shared memory is fastest (zero kernel copy after setup) but requires explicit synchronization (semaphores/mutexes). Sockets work both locally (Unix domain) and across networks.",
+    "key_concepts": ["pipes", "message queues", "shared memory", "sockets", "zero-copy trade-off"],
+    "evaluation_rubric": "Compare speed, synchronization burden, and local vs networked scope."
+  },
+  {
+    "id": "os-007",
+    "topic": "Operating Systems",
+    "subtopic": "Thrashing",
+    "difficulty": "hard",
+    "question": "What is thrashing in virtual memory, and how do operating systems prevent it?",
+    "reference_answer": "Thrashing occurs when active processes' working sets exceed physical RAM, causing constant page faults and disk swapping so CPU utilization collapses. OS countermeasures include the working-set model, page-fault frequency control, suspending/swapping out lower-priority processes, and reducing multiprogramming degree.",
+    "key_concepts": ["working set", "excessive page faults", "CPU utilization collapse", "multiprogramming degree"],
+    "evaluation_rubric": "Explain cause-effect feedback loop and realistic OS mitigations."
+  },
+  {
+    "id": "os-008",
+    "topic": "Operating Systems",
+    "subtopic": "Kernel & Syscalls",
+    "difficulty": "hard",
+    "question": "What happens during a system call transitioning from user mode to kernel mode?",
+    "reference_answer": "User code invokes a libc wrapper placing the syscall number and args in registers, then executes a trap instruction (e.g., syscall). The CPU switches to privileged kernel mode, saves user registers on the kernel stack, dispatches via the syscall table, validates user pointers, performs the operation, restores state, and returns to user mode.",
+    "key_concepts": ["user vs kernel mode", "trap instruction", "syscall table", "register save/restore", "privilege check"],
+    "evaluation_rubric": "Accurate hardware/OS privilege transition and safety validation steps."
+  },
+
+  {
+    "id": "net-001",
+    "topic": "Computer Networks",
+    "subtopic": "TCP vs UDP",
+    "difficulty": "easy",
+    "question": "Compare TCP and UDP, and give real-world applications best suited to each.",
+    "reference_answer": "TCP is connection-oriented and provides reliable, ordered byte streams via handshakes, ACKs, retransmissions, flow control, and congestion control—used for HTTP, SSH, databases. UDP is connectionless with minimal header overhead and no delivery guarantees—ideal for low-latency live video, VoIP, gaming, and DNS queries.",
+    "key_concepts": ["reliable ordered delivery", "handshake", "overhead", "low-latency UDP", "use cases"],
+    "evaluation_rubric": "Clear trade-off between reliability and latency with valid examples."
+  },
+  {
+    "id": "net-002",
+    "topic": "Computer Networks",
+    "subtopic": "TCP Handshake",
+    "difficulty": "medium",
+    "question": "Walk through the TCP 3-way handshake and explain why closing a connection takes 4 steps (and TIME_WAIT).",
+    "reference_answer": "Connection setup sends SYN -> SYN-ACK -> ACK to synchronize initial sequence numbers and confirm bidirectional reachability. Closing requires 4 steps because TCP is full-duplex: each side sends FIN and receives ACK independently. TIME_WAIT ensures delayed duplicate packets from the old connection don't corrupt a new one and lets the final ACK be retransmitted if lost.",
+    "key_concepts": ["SYN/SYN-ACK/ACK", "full-duplex FIN", "TIME_WAIT", "stale packets"],
+    "evaluation_rubric": "Include sequence-number sync and purpose of TIME_WAIT."
+  },
+  {
+    "id": "net-003",
+    "topic": "Computer Networks",
+    "subtopic": "HTTP & HTTPS",
+    "difficulty": "medium",
+    "question": "What happens step-by-step from typing a URL in your browser to rendering the webpage?",
+    "reference_answer": "DNS resolves domain to IP (checking browser/OS/resolver caches). Browser opens a TCP (or QUIC/UDP for HTTP/3) connection and performs a TLS handshake to verify certificates and negotiate symmetric session keys. Browser sends an HTTP request, server returns status/headers/body, and browser parses HTML/CSS/JS to construct DOM/CSSOM and paint.",
+    "key_concepts": ["DNS resolution", "TCP/QUIC handshake", "TLS negotiation", "HTTP request/response", "DOM rendering"],
+    "evaluation_rubric": "End-to-end flow covering DNS, transport, TLS, HTTP, and browser render."
+  },
+  {
+    "id": "net-004",
+    "topic": "Computer Networks",
+    "subtopic": "TLS Cryptography",
+    "difficulty": "hard",
+    "question": "Why does HTTPS use both asymmetric and symmetric encryption during TLS?",
+    "reference_answer": "Asymmetric cryptography (RSA/ECDHE) verifies server identity via CA-signed certificates and securely exchanges or derives a shared session key without pre-shared secrets, but it is computationally slow for bulk traffic. After the handshake, TLS switches to fast authenticated symmetric encryption (AES-GCM, ChaCha20-Poly1305) for all HTTP payloads. ECDHE also provides forward secrecy.",
+    "key_concepts": ["asymmetric key exchange", "symmetric bulk cipher", "CA certificate", "forward secrecy", "ECDHE"],
+    "evaluation_rubric": "Strong answers explain performance rationale and forward secrecy."
+  },
+  {
+    "id": "net-005",
+    "topic": "Computer Networks",
+    "subtopic": "HTTP Methods & Status",
+    "difficulty": "easy",
+    "question": "Explain idempotency in HTTP methods (GET, PUT, PATCH, POST, DELETE) and common status codes.",
+    "reference_answer": "An idempotent method produces the same server state if repeated multiple times: GET, PUT, and DELETE are idempotent, whereas POST is generally not (repeating creates duplicates). PATCH may or may not be idempotent. Common codes: 200 OK, 201 Created, 204 No Content, 400 Bad Request, 401 Unauthorized, 403 Forbidden, 404 Not Found, 409 Conflict, 429 Too Many Requests, 500/502/503 server errors.",
+    "key_concepts": ["idempotency", "401 vs 403", "PUT vs PATCH", "429 rate limit"],
+    "evaluation_rubric": "Expect accurate idempotency distinction and 401 vs 403 clarity."
+  },
+  {
+    "id": "net-006",
+    "topic": "Computer Networks",
+    "subtopic": "Congestion Control",
+    "difficulty": "hard",
+    "question": "Contrast TCP flow control with TCP congestion control (Slow Start, Congestion Avoidance).",
+    "reference_answer": "Flow control prevents a fast sender from overwhelming a slow receiver using the receiver's advertised window (rwnd). Congestion control prevents overwhelming the network routers using a sender-side congestion window (cwnd): Slow Start grows exponentially until ssthresh, then Congestion Avoidance grows linearly (AIMD) and cuts back on packet loss.",
+    "key_concepts": ["rwnd vs cwnd", "Slow Start", "AIMD", "network vs receiver bottleneck"],
+    "evaluation_rubric": "Clean distinction between receiver protection and network protection."
+  },
+  {
+    "id": "net-007",
+    "topic": "Computer Networks",
+    "subtopic": "Realtime Protocols",
+    "difficulty": "medium",
+    "question": "Compare HTTP polling, Server-Sent Events (SSE), and WebSockets for real-time apps.",
+    "reference_answer": "Polling repeatedly opens HTTP requests (simple, high latency/overhead). SSE keeps a single unidirectional HTTP connection open for server-to-client streaming with built-in reconnection—great for LLM token streaming or live feeds. WebSockets upgrade HTTP to a full-duplex persistent TCP channel—ideal for chat, multiplayer games, and live voice signaling.",
+    "key_concepts": ["polling overhead", "SSE unidirectional", "WebSocket full-duplex", "LLM streaming"],
+    "evaluation_rubric": "Match each protocol to the right directional and latency requirement."
+  },
+  {
+    "id": "net-008",
+    "topic": "Computer Networks",
+    "subtopic": "CORS & Same-Origin",
+    "difficulty": "easy",
+    "question": "What is CORS, why do browsers enforce it, and what triggers a preflight OPTIONS request?",
+    "reference_answer": "CORS (Cross-Origin Resource Sharing) is a browser security mechanism built on the Same-Origin Policy allowing servers to opt in cross-origin requests via Access-Control-Allow-* headers. Non-simple requests (e.g., PUT/DELETE, custom headers like Authorization, or application/json) trigger an OPTIONS preflight check before the real request. Note that CORS is enforced by browsers, not curl/server-to-server calls.",
+    "key_concepts": ["same-origin policy", "preflight OPTIONS", "Authorization header", "browser-enforced"],
+    "evaluation_rubric": "Highlight browser enforcement and preflight trigger conditions."
+  },
+
+  {
+    "id": "oop-001",
+    "topic": "OOP",
+    "subtopic": "Core Pillars",
+    "difficulty": "easy",
+    "question": "Explain the four pillars of Object-Oriented Programming with concise real-world examples.",
+    "reference_answer": "Encapsulation bundles data and behavior while hiding internal state behind controlled interfaces. Abstraction exposes essential operations while hiding implementation complexity. Inheritance enables subtypes to extend/reuse base behavior (is-a). Polymorphism lets different classes share a common interface and respond differently at runtime.",
+    "key_concepts": ["encapsulation", "abstraction", "inheritance", "polymorphism"],
+    "evaluation_rubric": "Accurate distinction between encapsulation (hiding state) and abstraction (hiding complexity)."
+  },
+  {
+    "id": "oop-002",
+    "topic": "OOP",
+    "subtopic": "Design Principles",
+    "difficulty": "medium",
+    "question": "Why is 'composition over inheritance' widely recommended in software engineering?",
+    "reference_answer": "Deep inheritance hierarchies create tight coupling, fragile base class problems, and rigid single-inheritance taxonomies. Composition assembles behaviors from focused, swappable collaborator objects (has-a), making unit testing, dependency injection, and runtime behavior changes far easier.",
+    "key_concepts": ["tight coupling", "fragile base class", "has-a vs is-a", "swappable components"],
+    "evaluation_rubric": "Expect concrete downsides of deep inheritance plus flexibility of composition."
+  },
+  {
+    "id": "oop-003",
+    "topic": "OOP",
+    "subtopic": "SOLID Principles",
+    "difficulty": "medium",
+    "question": "Explain the SOLID principles, focusing especially on Liskov Substitution and Dependency Inversion.",
+    "reference_answer": "Single Responsibility, Open/Closed, Liskov Substitution, Interface Segregation, Dependency Inversion. LSP requires subclasses to be safely substitutable for base classes without violating contracts/invariants (classic violation: Square extending Rectangle). DIP states high-level modules should depend on abstractions/interfaces rather than concrete low-level implementations.",
+    "key_concepts": ["SRP", "OCP", "LSP contract", "ISP", "DIP abstractions"],
+    "evaluation_rubric": "Strong focus on contract safety (LSP) and decoupling via interfaces (DIP)."
+  },
+  {
+    "id": "oop-004",
+    "topic": "OOP",
+    "subtopic": "Polymorphism",
+    "difficulty": "easy",
+    "question": "What is the difference between compile-time polymorphism (overloading) and runtime polymorphism (overriding)?",
+    "reference_answer": "Overloading defines multiple methods with the same name but different parameter signatures, resolved statically at compile time. Overriding redefines an inherited method in a subclass with the same signature, dispatched dynamically at runtime based on the actual object type (e.g., via vtable).",
+    "key_concepts": ["static dispatch", "dynamic dispatch", "overloading", "overriding", "vtable"],
+    "evaluation_rubric": "Clear distinction in resolution timing and signature rules."
+  },
+  {
+    "id": "oop-005",
+    "topic": "OOP",
+    "subtopic": "Interfaces vs Abstract Classes",
+    "difficulty": "medium",
+    "question": "When should you choose an abstract class over an interface?",
+    "reference_answer": "Use an interface to define a capability/contract that unrelated classes can implement (multiple inheritance of behavior contracts). Use an abstract class when closely related subclasses share common state, constructors, or partial default implementation.",
+    "key_concepts": ["contract vs shared state", "multiple implementation", "default logic"],
+    "evaluation_rubric": "Clear decision rule centered on shared state/identity vs capability contract."
+  },
+  {
+    "id": "oop-006",
+    "topic": "OOP",
+    "subtopic": "Design Patterns",
+    "difficulty": "medium",
+    "question": "Explain the Strategy pattern and the Factory pattern, and describe problems they solve.",
+    "reference_answer": "Strategy encapsulates interchangeable algorithms behind a common interface (e.g., different payment processors or scoring rubrics) so callers avoid giant if/else chains. Factory centralizes object creation logic so callers depend on abstractions rather than instantiating concrete classes directly.",
+    "key_concepts": ["Strategy pattern", "Factory pattern", "open/closed principle", "removing conditionals"],
+    "evaluation_rubric": "Concrete problem solved and extensibility benefit."
+  },
+  {
+    "id": "oop-007",
+    "topic": "OOP",
+    "subtopic": "Singleton Pitfalls",
+    "difficulty": "hard",
+    "question": "What are the drawbacks of the Singleton pattern in large applications and testing?",
+    "reference_answer": "Singletons introduce hidden global mutable state, violate single responsibility (managing own lifecycle), complicate unit testing due to state leaking between tests and hard-to-mock dependencies, and require careful thread-safe initialization. Dependency injection into scoped containers is usually cleaner.",
+    "key_concepts": ["global state", "test isolation", "tight coupling", "thread safety", "dependency injection"],
+    "evaluation_rubric": "Strong critique addressing testability, concurrency, and DI alternative."
+  },
+  {
+    "id": "oop-008",
+    "topic": "OOP",
+    "subtopic": "Object Modeling",
+    "difficulty": "hard",
+    "question": "How would you design the classes and interfaces for an extensible notification system supporting Email, SMS, and Push?",
+    "reference_answer": "Define a NotificationChannel interface with send(recipient, message), concrete implementations (EmailChannel, SmsChannel, PushChannel), a Message template/payload model, a NotificationDispatcher composing registered channels plus retry/rate-limit decorators, and a NotificationFactory/registry so adding Slack/WhatsApp needs zero edits to dispatcher logic.",
+    "key_concepts": ["interface abstraction", "composition", "registry/factory", "OCP extensibility", "retry decorator"],
+    "evaluation_rubric": "Clean separation of responsibilities and ease of adding new channels."
+  },
+
+  {
+    "id": "dsa-001",
+    "topic": "Data Structures",
+    "subtopic": "Hash Maps",
+    "difficulty": "medium",
+    "question": "How does a hash map achieve O(1) average lookup, and how are hash collisions handled?",
+    "reference_answer": "A hash map hashes each key into a bucket index inside an underlying array. Collisions are handled via separate chaining (linked list/balanced tree per bucket) or open addressing (linear/quadratic probing, double hashing). When load factor exceeds a threshold (e.g., 0.75), it resizes and rehashes to maintain O(1) average operations; worst-case is O(n) (or O(log n) with treeified buckets).",
+    "key_concepts": ["hashing", "separate chaining", "open addressing", "load factor", "rehashing"],
+    "evaluation_rubric": "Check collision strategies, load factor resizing, and worst-case caveat."
+  },
+  {
+    "id": "dsa-002",
+    "topic": "Data Structures",
+    "subtopic": "Arrays vs Linked Lists",
+    "difficulty": "easy",
+    "question": "Compare dynamic arrays and linked lists in terms of memory locality, indexing, and insertions.",
+    "reference_answer": "Dynamic arrays store elements contiguously, giving O(1) random access and great CPU cache locality, with amortized O(1) append and O(n) middle insertion. Linked lists allow O(1) insertion/deletion given a node pointer, but have O(n) indexing, extra pointer memory overhead, and poor cache locality.",
+    "key_concepts": ["contiguous memory", "cache locality", "amortized O(1) append", "pointer overhead"],
+    "evaluation_rubric": "Strong answers mention CPU cache locality, not just big-O."
+  },
+  {
+    "id": "dsa-003",
+    "topic": "Data Structures",
+    "subtopic": "Stacks & Queues",
+    "difficulty": "easy",
+    "question": "Explain monotonic stacks and give a problem they solve in O(n) time.",
+    "reference_answer": "A monotonic stack maintains elements in strictly increasing or decreasing order by popping violating elements on push. It solves 'Next Greater Element', 'Daily Temperatures', and 'Largest Rectangle in Histogram' in O(n) total time because every element is pushed and popped at most once.",
+    "key_concepts": ["monotonic stack", "amortized O(n)", "next greater element", "histogram"],
+    "evaluation_rubric": "Explain why nested pops still yield O(n) overall time."
+  },
+  {
+    "id": "dsa-004",
+    "topic": "Data Structures",
+    "subtopic": "Heaps",
+    "difficulty": "medium",
+    "question": "How does a binary heap support Top-K queries efficiently, and what is the complexity of build-heap?",
+    "reference_answer": "A binary heap is a complete binary tree stored in an array with O(log n) push/pop and O(1) peek. For Top-K largest elements in a stream of size n, keep a min-heap of size K for O(n log K) time and O(K) space. Building a heap bottom-up via heapify takes O(n) time, not O(n log n).",
+    "key_concepts": ["min-heap of size K", "O(n log K)", "complete binary tree", "O(n) heapify"],
+    "evaluation_rubric": "Expect min-heap vs max-heap clarity for Top-K and O(n) build-heap."
+  },
+  {
+    "id": "dsa-005",
+    "topic": "Data Structures",
+    "subtopic": "Trees & BST",
+    "difficulty": "medium",
+    "question": "What distinguishes a Binary Search Tree from a balanced BST (AVL/Red-Black), and why does balance matter?",
+    "reference_answer": "In a BST, left subtree keys < node < right subtree keys. Unbalanced insertions (e.g., sorted input) degrade a BST into a linked list with O(n) operations. AVL (strict height diff <= 1) and Red-Black trees (relaxed balance, fewer rotations on writes) use rotations to guarantee O(log n) search, insert, and delete.",
+    "key_concepts": ["BST invariant", "skewed O(n) worst case", "AVL vs Red-Black", "rotations"],
+    "evaluation_rubric": "Mention sorted-input degradation and read/write trade-off between AVL and Red-Black."
+  },
+  {
+    "id": "dsa-006",
+    "topic": "Data Structures",
+    "subtopic": "Tries",
+    "difficulty": "medium",
+    "question": "How does a Trie work, and when is it better than a Hash Map for string problems?",
+    "reference_answer": "A Trie (prefix tree) stores strings character-by-character along root-to-node paths, sharing common prefixes. Lookup/insert takes O(L) where L is string length. Unlike a hash map (which only matches whole keys), Tries natively support prefix search, autocomplete, spell-checking, and lexicographic traversal.",
+    "key_concepts": ["prefix sharing", "O(L) lookup", "autocomplete", "memory trade-off"],
+    "evaluation_rubric": "Highlight prefix queries and higher pointer/memory footprint."
+  },
+  {
+    "id": "dsa-007",
+    "topic": "Data Structures",
+    "subtopic": "LRU Cache",
+    "difficulty": "hard",
+    "question": "How do you implement an LRU Cache with O(1) get and put operations?",
+    "reference_answer": "Combine a hash map (key -> node pointer) with a doubly linked list ordered by recency (head = most recent, tail = least recent). get() looks up the node in O(1) and moves it to the head. put() updates/moves or inserts at head, evicting the tail node and deleting its key from the map when over capacity.",
+    "key_concepts": ["hash map + doubly linked list", "O(1) move-to-front", "evict tail", "sentinel head/tail"],
+    "evaluation_rubric": "Must explain why doubly linked list (not singly) enables O(1) removal."
+  },
+  {
+    "id": "dsa-008",
+    "topic": "Data Structures",
+    "subtopic": "Union-Find",
+    "difficulty": "hard",
+    "question": "What is Disjoint Set Union (Union-Find), and how do path compression and union by rank optimize it?",
+    "reference_answer": "Union-Find tracks connected components with find() and union(). Path compression flattens trees during find() by pointing visited nodes directly to the root. Union by rank/size attaches the shallower tree under the deeper one. Combined, m operations take O(m * alpha(n))—practically O(1) amortized. Used in Kruskal's MST and cycle detection.",
+    "key_concepts": ["path compression", "union by rank", "inverse Ackermann", "Kruskal MST"],
+    "evaluation_rubric": "Explain both optimizations and typical graph applications."
+  },
+
+  {
+    "id": "algo-001",
+    "topic": "Algorithms",
+    "subtopic": "Sorting",
+    "difficulty": "medium",
+    "question": "Compare Merge Sort and Quick Sort in time complexity, space complexity, stability, and real-world usage.",
+    "reference_answer": "Merge Sort guarantees O(n log n) time even in worst case, is stable, and excels for linked lists/external sorting, but uses O(n) extra space for arrays. Quick Sort is in-place (O(log n) stack), cache-friendly, and fast on average (O(n log n)), though bad pivots degrade to O(n^2) and it is unstable. Production sorts often use Timsort or Introsort.",
+    "key_concepts": ["worst-case O(n log n)", "stability", "in-place cache locality", "pivot selection", "Timsort/Introsort"],
+    "evaluation_rubric": "Accurate comparison across time, space, stability, and pivot risk."
+  },
+  {
+    "id": "algo-002",
+    "topic": "Algorithms",
+    "subtopic": "Binary Search",
+    "difficulty": "easy",
+    "question": "Beyond finding an element in a sorted array, what else can Binary Search be applied to?",
+    "reference_answer": "Binary search applies to any monotonic predicate ('binary search on answer'), such as minimizing maximum load across partitions, finding minimum shipping capacity, square roots, first/last occurrence bounds, and searching rotated sorted arrays. Always avoid integer overflow with mid = low + (high - low) // 2.",
+    "key_concepts": ["monotonic predicate", "binary search on answer", "boundary search", "loop invariant"],
+    "evaluation_rubric": "Look for monotonicity insight beyond simple sorted arrays."
+  },
+  {
+    "id": "algo-003",
+    "topic": "Algorithms",
+    "subtopic": "Sliding Window & Two Pointers",
+    "difficulty": "medium",
+    "question": "When do Sliding Window and Two Pointers apply, and why does a variable window fail with negative numbers in subarray sum?",
+    "reference_answer": "Sliding window solves contiguous subarray/substring problems in O(n) when expanding/shrinking changes a metric monotonically (e.g., positive numbers for sum, unique char count). With negative numbers, shrinking the window can increase the sum, breaking monotonicity; use prefix sums + hash map instead.",
+    "key_concepts": ["monotonic window", "O(n) amortized", "negative numbers limitation", "prefix sum + hashmap"],
+    "evaluation_rubric": "Must explain why negatives break shrinking invariant and give prefix-sum fix."
+  },
+  {
+    "id": "algo-004",
+    "topic": "Algorithms",
+    "subtopic": "Graph Traversal",
+    "difficulty": "easy",
+    "question": "Compare BFS and DFS, including time/space complexity and when to pick each.",
+    "reference_answer": "Both visit vertices and edges in O(V + E). BFS uses a queue and finds shortest paths in unweighted graphs and level-order structures (space O(width)). DFS uses a stack/recursion for topological sort, cycle detection, connected components, and backtracking (space O(depth)).",
+    "key_concepts": ["O(V+E)", "unweighted shortest path", "queue vs stack", "topological sort"],
+    "evaluation_rubric": "Clear queue/stack trade-offs and shortest-path caveat (unweighted only)."
+  },
+  {
+    "id": "algo-005",
+    "topic": "Algorithms",
+    "subtopic": "Shortest Paths",
+    "difficulty": "hard",
+    "question": "Compare Dijkstra's algorithm and Bellman-Ford, including why Dijkstra fails on negative edge weights.",
+    "reference_answer": "Dijkstra greedily finalizes the closest unvisited node using a min-heap in O((V + E) log V), assuming edge weights are non-negative so a future path can never shorten an already-settled distance. Negative edges violate that invariant. Bellman-Ford relaxes all edges V-1 times in O(VE), handling negative weights and detecting negative cycles.",
+    "key_concepts": ["greedy invariant", "non-negative weights", "O((V+E) log V)", "Bellman-Ford negative cycle"],
+    "evaluation_rubric": "Expect precise invariant violation explanation."
+  },
+  {
+    "id": "algo-006",
+    "topic": "Algorithms",
+    "subtopic": "Dynamic Programming",
+    "difficulty": "medium",
+    "question": "What two properties make a problem suitable for Dynamic Programming, and compare memoization vs tabulation?",
+    "reference_answer": "Optimal substructure (optimal solution builds from optimal sub-solutions) and overlapping subproblems (same sub-states recomputed). Memoization is top-down recursion with caching (only computes needed states, risks recursion stack limit). Tabulation is bottom-up iteration (no stack overflow, often allows space optimization).",
+    "key_concepts": ["optimal substructure", "overlapping subproblems", "top-down memoization", "bottom-up tabulation"],
+    "evaluation_rubric": "Must state both DP properties and trade-offs between top-down and bottom-up."
+  },
+  {
+    "id": "algo-007",
+    "topic": "Algorithms",
+    "subtopic": "Greedy vs DP",
+    "difficulty": "medium",
+    "question": "How do you decide whether a greedy algorithm is valid instead of dynamic programming?",
+    "reference_answer": "Greedy makes a locally optimal choice at each step without backtracking. It only works when the problem has the greedy-choice property (proved via exchange argument or stays-ahead proof). For example, greedy works for canonical US coins or interval scheduling by end time, but fails for arbitrary coin sets like {1, 3, 4} targeting 6 (greedy gives 4+1+1 vs optimal 3+3).",
+    "key_concepts": ["greedy-choice property", "exchange argument", "counterexample", "coin change"],
+    "evaluation_rubric": "Strong answers give a concrete counterexample where greedy fails."
+  },
+  {
+    "id": "algo-008",
+    "topic": "Algorithms",
+    "subtopic": "Topological Sort",
+    "difficulty": "hard",
+    "question": "Explain Kahn's algorithm for topological sorting and how it detects cycles in a directed graph.",
+    "reference_answer": "Compute in-degrees of all nodes, enqueue nodes with in-degree 0, repeatedly pop a node into the output list, and decrement neighbors' in-degrees (enqueueing any that reach 0). Time complexity is O(V + E). If the output contains fewer than V nodes, the graph contains a cycle and no valid topological ordering exists.",
+    "key_concepts": ["in-degree", "DAG", "Kahn's BFS", "cycle detection", "O(V+E)"],
+    "evaluation_rubric": "Correct algorithm steps and cycle-detection condition."
+  },
+
+  {
+    "id": "ml-001",
+    "topic": "Machine Learning",
+    "subtopic": "Generalization",
+    "difficulty": "easy",
+    "question": "Explain the bias-variance trade-off and how it relates to underfitting and overfitting.",
+    "reference_answer": "Bias is error from overly simplistic model assumptions (underfitting: high train & test error). Variance is sensitivity to training set fluctuations (overfitting: low train error, high test error). Regularization, more data, cross-validation, and ensembling balance total error = Bias^2 + Variance + irreducible noise.",
+    "key_concepts": ["bias", "variance", "underfitting", "overfitting", "regularization"],
+    "evaluation_rubric": "Accurate mapping to train vs validation error curves and fixes."
+  },
+  {
+    "id": "ml-002",
+    "topic": "Machine Learning",
+    "subtopic": "Evaluation Metrics",
+    "difficulty": "medium",
+    "question": "Why is accuracy misleading on imbalanced datasets, and when should you prioritize precision vs recall vs PR-AUC?",
+    "reference_answer": "If 99% of samples are negative, always predicting negative hits 99% accuracy with zero usefulness. Precision measures TP/(TP+FP) (critical when false positives are costly, e.g., spam blocking). Recall measures TP/(TP+FN) (critical when missing positives is costly, e.g., cancer/fraud screening). F1 balances both, and PR-AUC captures trade-offs better than ROC-AUC under severe imbalance.",
+    "key_concepts": ["class imbalance", "precision", "recall", "F1 score", "PR-AUC vs ROC-AUC"],
+    "evaluation_rubric": "Must tie metric choice directly to false-positive vs false-negative cost."
+  },
+  {
+    "id": "ml-003",
+    "topic": "Machine Learning",
+    "subtopic": "Regularization",
+    "difficulty": "medium",
+    "question": "Compare L1 (Lasso) and L2 (Ridge) regularization, including why L1 produces sparse weights.",
+    "reference_answer": "L1 adds lambda * sum(|w|) while L2 adds lambda * sum(w^2) to the loss. L1's diamond-shaped constraint contour intersects loss ellipses at axes (constant non-zero subgradient toward 0), driving weak feature weights to exactly zero for feature selection. L2 shrinks correlated weights smoothly toward zero without exact sparsity.",
+    "key_concepts": ["L1 sparsity", "L2 shrinkage", "geometry intuition", "feature selection", "ElasticNet"],
+    "evaluation_rubric": "Explain why L1 yields exact zeros while L2 shrinks smoothly."
+  },
+  {
+    "id": "ml-004",
+    "topic": "Machine Learning",
+    "subtopic": "Data Leakage",
+    "difficulty": "hard",
+    "question": "What is data leakage in an ML pipeline, and give examples of how it accidentally happens?",
+    "reference_answer": "Data leakage occurs when information from the test set or future creeps into training features or preprocessing, inflating offline metrics that collapse in production. Common causes: fitting scalers/imputers/TF-IDF before train/test splitting, random splitting on time-series data, or including post-outcome target-derived features. Prevent with strict sklearn Pipelines and time-aware splits.",
+    "key_concepts": ["train/test leakage", "preprocessing fit order", "temporal split", "pipeline encapsulation"],
+    "evaluation_rubric": "Practical real-world leakage examples and prevention steps."
+  },
+  {
+    "id": "ml-005",
+    "topic": "Machine Learning",
+    "subtopic": "Ensembles",
+    "difficulty": "medium",
+    "question": "Contrast Bagging (e.g., Random Forest) with Boosting (e.g., XGBoost/LightGBM).",
+    "reference_answer": "Bagging trains independent high-variance base learners in parallel on bootstrapped samples (+ feature subsampling) and averages predictions to primarily reduce variance. Boosting trains weak shallow learners sequentially, each correcting residuals/errors of the ensemble so far, primarily reducing bias (with risk of overfitting if unregularized).",
+    "key_concepts": ["parallel vs sequential", "variance vs bias reduction", "bootstrap", "residuals"],
+    "evaluation_rubric": "Clear training structure and bias/variance effect."
+  },
+  {
+    "id": "ml-006",
+    "topic": "Machine Learning",
+    "subtopic": "Optimization",
+    "difficulty": "easy",
+    "question": "Compare Batch Gradient Descent, Stochastic Gradient Descent, and Mini-Batch Gradient Descent.",
+    "reference_answer": "Batch GD computes exact gradients over the full dataset (smooth convergence, slow/memory heavy). SGD updates per single sample (fast, noisy updates that can escape shallow minima). Mini-batch GD averages gradients over small batches (e.g., 32–256), balancing GPU vectorization efficiency and convergence stability.",
+    "key_concepts": ["gradient noise", "GPU vectorization", "batch size trade-off", "convergence"],
+    "evaluation_rubric": "Compare stability, memory, and hardware efficiency."
+  },
+  {
+    "id": "ml-007",
+    "topic": "Machine Learning",
+    "subtopic": "Classification",
+    "difficulty": "easy",
+    "question": "Why does Logistic Regression use binary cross-entropy loss instead of Mean Squared Error?",
+    "reference_answer": "With a sigmoid activation, MSE produces a non-convex loss surface full of local minima and tiny gradients when predictions are confidently wrong (saturated sigmoid). Binary cross-entropy (log loss) is convex for logistic regression and applies large gradients when predicted probabilities strongly contradict true labels.",
+    "key_concepts": ["convexity", "sigmoid saturation", "vanishing gradient", "log loss"],
+    "evaluation_rubric": "Must mention convexity and gradient behavior on wrong confident predictions."
+  },
+  {
+    "id": "ml-008",
+    "topic": "Machine Learning",
+    "subtopic": "Validation",
+    "difficulty": "hard",
+    "question": "When would standard k-fold cross-validation fail, and what alternatives should you use?",
+    "reference_answer": "Standard k-fold fails on time-series data (future leaks into past -> use TimeSeriesSplit/walk-forward validation), grouped entities like multiple rows per user/patient (entity leaks across folds -> GroupKFold), and heavily imbalanced classes (folds lack positives -> StratifiedKFold).",
+    "key_concepts": ["TimeSeriesSplit", "GroupKFold", "StratifiedKFold", "entity leakage"],
+    "evaluation_rubric": "All three failure cases matched with correct CV strategy."
+  },
+
+  {
+    "id": "genai-001",
+    "topic": "Generative AI",
+    "subtopic": "Prompt Engineering",
+    "difficulty": "easy",
+    "question": "Compare zero-shot, few-shot, and structured output prompting, and when to combine them.",
+    "reference_answer": "Zero-shot relies solely on task instructions. Few-shot provides concrete input/output examples to calibrate tone, rubric strictness, and edge-case handling. Structured output enforces a JSON schema (via responseSchema/constrained decoding) so downstream code parses reliably. Combining few-shot examples with schema enforcement is ideal for production evaluators.",
+    "key_concepts": ["zero-shot", "few-shot calibration", "JSON schema", "constrained decoding"],
+    "evaluation_rubric": "Distinguish behavioral calibration from syntactic reliability."
+  },
+  {
+    "id": "genai-002",
+    "topic": "Generative AI",
+    "subtopic": "Sampling Parameters",
+    "difficulty": "medium",
+    "question": "How do temperature, top-p, and top-k affect generative model outputs?",
+    "reference_answer": "Temperature scales logits before softmax: low values (0–0.2) sharpen probability mass for deterministic/factual tasks; higher values flatten it for creative variety. Top-k restricts sampling to the k highest-probability tokens. Top-p (nucleus sampling) picks the smallest token set whose cumulative probability reaches p, adapting dynamically to distribution sharpness.",
+    "key_concepts": ["logit scaling", "temperature", "top-k", "nucleus top-p", "determinism"],
+    "evaluation_rubric": "Explain logit/softmax effect and appropriate settings for extraction vs creativity."
+  },
+  {
+    "id": "genai-003",
+    "topic": "Generative AI",
+    "subtopic": "Hallucinations",
+    "difficulty": "medium",
+    "question": "Why do generative AI models hallucinate, and what engineering mitigations reduce hallucinations in production?",
+    "reference_answer": "Models optimize next-token likelihood rather than verified truth, so gaps in pretraining or ambiguous prompts trigger plausible-sounding fabrications. Mitigations include RAG grounding with citations, lower temperature, explicit abstention instructions, structured validation, self-consistency/verifier checks, and human-in-the-loop review for high-stakes decisions.",
+    "key_concepts": ["next-token likelihood", "RAG grounding", "abstention", "verification", "citations"],
+    "evaluation_rubric": "Expect root cause plus layered system-level mitigations."
+  },
+  {
+    "id": "genai-004",
+    "topic": "Generative AI",
+    "subtopic": "Evaluation",
+    "difficulty": "hard",
+    "question": "How do you evaluate a production GenAI feature (like an AI interviewer or summarizer) beyond manual spot-checks?",
+    "reference_answer": "Build a golden dataset covering typical and adversarial cases. Combine deterministic checks (JSON schema validity, latency, cost, forbidden phrases), reference-based metrics where applicable, calibrated LLM-as-a-judge rubrics (mitigating position/verbosity bias), and periodic human evaluation agreement (Cohen's kappa). Track regressions on every prompt/model change.",
+    "key_concepts": ["golden dataset", "LLM-as-a-judge", "deterministic checks", "regression evals", "bias mitigation"],
+    "evaluation_rubric": "Layered eval stack covering automated, rubric, and human calibration."
+  },
+  {
+    "id": "genai-005",
+    "topic": "Generative AI",
+    "subtopic": "Safety & Security",
+    "difficulty": "medium",
+    "question": "What is prompt injection (direct vs indirect), and how do you defend an AI application against it?",
+    "reference_answer": "Direct prompt injection occurs when user input overrides system instructions; indirect injection embeds malicious instructions inside retrieved documents, emails, or web pages. Defenses include strict input/output validation, privilege separation (least-privilege tools), delimiting untrusted data, never placing secrets in prompts, and keeping authorization checks outside the LLM.",
+    "key_concepts": ["direct vs indirect injection", "least privilege", "delimiters", "deterministic auth outside LLM"],
+    "evaluation_rubric": "Highlight that system prompts alone are not a security boundary."
+  },
+  {
+    "id": "genai-006",
+    "topic": "Generative AI",
+    "subtopic": "Structured Outputs",
+    "difficulty": "easy",
+    "question": "Why shouldn't you rely solely on regex and JSON.parse() for LLM responses in production?",
+    "reference_answer": "Unconstrained models may wrap JSON in prose/markdown, drop required fields, change key names, or emit wrong types (strings instead of numbers). Combine native JSON schema/structured output mode, strict runtime schema validation (Pydantic/Zod), bounded retries with error feedback, and safe fallback handling.",
+    "key_concepts": ["schema enforcement", "Pydantic/Zod", "retry loop", "defensive parsing"],
+    "evaluation_rubric": "End-to-end reliability pattern beyond fragile string stripping."
+  },
+  {
+    "id": "genai-007",
+    "topic": "Generative AI",
+    "subtopic": "Function Calling & Tools",
+    "difficulty": "medium",
+    "question": "How does tool/function calling work in modern GenAI APIs?",
+    "reference_answer": "The app declares tool schemas (name, description, JSON parameters). The model does not execute code directly; instead, it emits a structured tool-call request with arguments. The host application validates authorization and arguments, executes the real function/API, and returns the tool result back to the model to synthesize the final answer.",
+    "key_concepts": ["host execution", "tool schema", "argument validation", "multi-step loop"],
+    "evaluation_rubric": "Crucial point: the host executes tools, not the model."
+  },
+  {
+    "id": "genai-008",
+    "topic": "Generative AI",
+    "subtopic": "Cost & Latency",
+    "difficulty": "hard",
+    "question": "What strategies reduce latency and token cost in a multi-turn GenAI product?",
+    "reference_answer": "Use smaller/faster models for routing/classification and reserve larger models for hard synthesis; stream tokens (SSE); use prompt/prefix caching and embedding caching; cap conversation history with sliding windows or summaries; batch independent calls; and enforce strict max_output_tokens budgets.",
+    "key_concepts": ["model routing", "streaming", "prompt caching", "history compaction", "token budgets"],
+    "evaluation_rubric": "Actionable engineering optimizations across compute, caching, and context sizing."
+  },
+
+  {
+    "id": "llm-001",
+    "topic": "LLMs",
+    "subtopic": "Transformer Architecture",
+    "difficulty": "medium",
+    "question": "How does scaled dot-product self-attention work, and why do we divide by sqrt(d_k)?",
+    "reference_answer": "Each token projects to Query (Q), Key (K), and Value (V) vectors. Attention computes softmax((Q K^T) / sqrt(d_k)) V, weighting every token's value by similarity between queries and keys. Dividing by sqrt(d_k) keeps dot-product variance near 1 as dimension grows; otherwise large logits push softmax into saturation with tiny gradients.",
+    "key_concepts": ["Q/K/V projections", "softmax weighting", "sqrt(d_k) scaling", "gradient saturation"],
+    "evaluation_rubric": "Accurate formula intuition and variance/saturation rationale."
+  },
+  {
+    "id": "llm-002",
+    "topic": "LLMs",
+    "subtopic": "Tokenization",
+    "difficulty": "easy",
+    "question": "Why do LLMs use subword tokenization (like BPE) instead of whole words or raw characters?",
+    "reference_answer": "Word-level vocabularies explode in size and fail on typos, code, or unseen words (OOV). Character-level sequences are overly long and increase quadratic attention cost while weakening semantic units. Subword methods like BPE keep vocabulary compact while representing rare words via reusable morphemes/pieces.",
+    "key_concepts": ["BPE", "OOV problem", "sequence length", "vocabulary trade-off"],
+    "evaluation_rubric": "Clear trade-off between vocabulary size and sequence length."
+  },
+  {
+    "id": "llm-003",
+    "topic": "LLMs",
+    "subtopic": "Training Pipeline",
+    "difficulty": "medium",
+    "question": "Outline the major stages of turning a raw base LLM into an aligned chat assistant.",
+    "reference_answer": "1) Self-supervised pretraining (next-token prediction on massive corpora) builds world/language knowledge. 2) Supervised Fine-Tuning (SFT) on curated instruction-response pairs teaches task/chat formatting. 3) Preference alignment (RLHF with reward model + PPO, or DPO) steers responses toward helpfulness, honesty, and safety.",
+    "key_concepts": ["pretraining", "SFT", "RLHF", "DPO", "alignment"],
+    "evaluation_rubric": "Distinct purpose for each of the three stages."
+  },
+  {
+    "id": "llm-004",
+    "topic": "LLMs",
+    "subtopic": "Parameter-Efficient Fine-Tuning",
+    "difficulty": "hard",
+    "question": "How does LoRA (Low-Rank Adaptation) reduce fine-tuning memory, and compare it to QLoRA?",
+    "reference_answer": "LoRA freezes base weights W and learns two tiny low-rank matrices A and B such that W' = W + alpha*(B*A), cutting trainable parameters and optimizer state memory dramatically while allowing fast adapter switching or zero-latency merging. QLoRA further quantizes frozen base weights to 4-bit (NF4) with double quantization, enabling large-model fine-tuning on single consumer GPUs.",
+    "key_concepts": ["frozen base weights", "low-rank decomposition BA", "4-bit NF4", "optimizer memory"],
+    "evaluation_rubric": "Explain why optimizer states shrink and how QLoRA adds quantization."
+  },
+  {
+    "id": "llm-005",
+    "topic": "LLMs",
+    "subtopic": "Inference Optimization",
+    "difficulty": "hard",
+    "question": "What is KV caching during autoregressive LLM inference, and what bottleneck does it solve?",
+    "reference_answer": "During decoding, each new token attends to all prior tokens' keys and values. Without caching, past K and V tensors are recomputed on every step (O(n^2) total work). KV caching stores previously computed K/V tensors in GPU memory so each new token only computes its own Q/K/V and attends against the cache, turning per-step work linear—trading memory bandwidth for huge speedups.",
+    "key_concepts": ["autoregressive decoding", "recomputation avoided", "memory-bandwidth trade-off", "prefill vs decode"],
+    "evaluation_rubric": "Expect distinction of prefill vs decode and memory trade-off."
+  },
+  {
+    "id": "llm-006",
+    "topic": "LLMs",
+    "subtopic": "Context Limits",
+    "difficulty": "medium",
+    "question": "What causes 'lost in the middle' behavior in long-context LLMs, and how should you design around it?",
+    "reference_answer": "Even models supporting huge context windows often attend more strongly to information at the beginning and end of prompts than buried in the middle. Mitigate by retrieving only top-k relevant chunks (RAG), placing critical instructions at boundaries, reordering highest-relevance context prominently, and compacting stale history.",
+    "key_concepts": ["context degradation", "positional attention bias", "RAG vs stuffing", "prompt ordering"],
+    "evaluation_rubric": "Practical mitigation beyond merely increasing max tokens."
+  },
+  {
+    "id": "llm-007",
+    "topic": "LLMs",
+    "subtopic": "Fine-Tuning vs RAG",
+    "difficulty": "easy",
+    "question": "How do you decide between RAG, prompt engineering, and fine-tuning for a custom LLM application?",
+    "reference_answer": "Start with prompt engineering for clarity and formatting. Use RAG when the task requires up-to-date, private, citable facts that change frequently. Use fine-tuning to adapt behavior, style, domain jargon, latency, or strict output habits when you have labeled examples—not usually to memorize mutable factual knowledge.",
+    "key_concepts": ["mutable knowledge", "citations", "style/behavior adaptation", "cost ladder"],
+    "evaluation_rubric": "Correct decision matrix emphasizing RAG for fresh facts and FT for behavior/style."
+  },
+  {
+    "id": "llm-008",
+    "topic": "LLMs",
+    "subtopic": "Embeddings",
+    "difficulty": "easy",
+    "question": "What are dense text embeddings, and why is cosine similarity commonly used instead of Euclidean distance?",
+    "reference_answer": "Embeddings map text into fixed-length numeric vectors where semantically similar texts lie close in direction/geometry. Cosine similarity measures the angle between vectors, making it invariant to vector magnitude differences caused by varying text length. (If vectors are L2-normalized, cosine similarity equals dot product and ranks identically to Euclidean distance.)",
+    "key_concepts": ["semantic vector space", "angle invariance", "normalization", "dot product equivalence"],
+    "evaluation_rubric": "Mention angle vs magnitude and unit-norm equivalence."
+  },
+
+  {
+    "id": "rag-001",
+    "topic": "RAG",
+    "subtopic": "Architecture",
+    "difficulty": "easy",
+    "question": "Walk through the end-to-end architecture of a Retrieval-Augmented Generation (RAG) pipeline (indexing and query time).",
+    "reference_answer": "Offline indexing: ingest/clean documents -> chunk with overlap -> generate dense embeddings -> store vectors + metadata in a vector index/cache. Online query time: preprocess and embed user query -> compute cosine similarity (or hybrid search) -> retrieve top-k chunks -> optionally rerank -> inject grounded context into LLM prompt -> generate cited answer.",
+    "key_concepts": ["offline indexing", "chunking", "embedding", "top-k retrieval", "context injection"],
+    "evaluation_rubric": "Must separate offline ingestion from online retrieval/generation."
+  },
+  {
+    "id": "rag-002",
+    "topic": "RAG",
+    "subtopic": "Chunking",
+    "difficulty": "medium",
+    "question": "How do chunk size and chunk overlap affect retrieval quality and answer faithfulness?",
+    "reference_answer": "Tiny chunks lose surrounding context and break multi-sentence facts. Huge chunks dilute embedding specificity and inject irrelevant noise into LLM prompts (raising cost and distraction). Moderate semantic/recursive chunks (e.g., 300–800 tokens) with 10–20% overlap preserve boundary sentences without bloat.",
+    "key_concepts": ["semantic dilution", "context fragmentation", "chunk overlap", "recursive splitting"],
+    "evaluation_rubric": "Explicit precision-vs-context trade-off for both extremes."
+  },
+  {
+    "id": "rag-003",
+    "topic": "RAG",
+    "subtopic": "Hybrid Search",
+    "difficulty": "medium",
+    "question": "Why does dense vector search alone struggle on exact identifiers or acronyms, and how does hybrid search solve it?",
+    "reference_answer": "Dense embeddings capture meaning/synonyms well but can blur exact error codes, SKUs, function names, or rare acronyms. Hybrid search combines dense cosine similarity with sparse lexical scoring (BM25/TF-IDF) using Reciprocal Rank Fusion (RRF) or weighted normalization, capturing both semantic intent and exact keywords.",
+    "key_concepts": ["BM25", "dense vs sparse", "exact match weakness", "Reciprocal Rank Fusion"],
+    "evaluation_rubric": "Expect concrete failure mode of dense-only retrieval and RRF/fusion fix."
+  },
+  {
+    "id": "rag-004",
+    "topic": "RAG",
+    "subtopic": "Reranking",
+    "difficulty": "hard",
+    "question": "Compare bi-encoders (embedding models) and cross-encoders (rerankers) in a two-stage RAG pipeline.",
+    "reference_answer": "Bi-encoders encode query and documents independently, allowing offline precomputation and millisecond search across millions of vectors, but lose fine-grained token-to-token interaction. Cross-encoders process [query, document] jointly with full cross-attention for much higher relevance accuracy—too slow for the whole corpus, so they rerank the top 20–50 candidates down to top 3–5.",
+    "key_concepts": ["bi-encoder precomputation", "cross-encoder joint attention", "two-stage retrieval", "latency vs accuracy"],
+    "evaluation_rubric": "Explain why bi-encoder retrieves fast and cross-encoder reranks accurately."
+  },
+  {
+    "id": "rag-005",
+    "topic": "RAG",
+    "subtopic": "Evaluation",
+    "difficulty": "hard",
+    "question": "How do you diagnose whether a wrong RAG answer is a retrieval failure or a generation failure?",
+    "reference_answer": "Evaluate retrieval and generation separately (e.g., RAGAS triad): measure retrieval with Recall@K, MRR, and Context Precision (did the right chunk appear?). Measure generation with Faithfulness/Groundedness (is the answer supported by retrieved context?) and Answer Relevance. Missing context = fix chunking/embeddings/query rewrite; ignored context = fix prompt/model.",
+    "key_concepts": ["Recall@K", "MRR", "faithfulness", "context precision", "error attribution"],
+    "evaluation_rubric": "Strong answers cleanly decouple retriever metrics from generator metrics."
+  },
+  {
+    "id": "rag-006",
+    "topic": "RAG",
+    "subtopic": "Cosine Similarity",
+    "difficulty": "easy",
+    "question": "Explain cosine similarity mathematically and handle edge cases like zero vectors or dimension mismatch.",
+    "reference_answer": "cos(a, b) = (a · b) / (||a|| * ||b||), returning values in [-1, 1] where 1 means identical direction, 0 means orthogonal, and -1 opposite. In production code, validate identical vector dimensions, guard against zero-norm vectors to prevent division by zero/NaN, and clip floating-point drift to [-1, 1].",
+    "key_concepts": ["dot product", "L2 norm", "zero-vector guard", "dimension validation"],
+    "evaluation_rubric": "Accurate formula, interpretation, and numerical edge-case guards."
+  },
+  {
+    "id": "rag-007",
+    "topic": "RAG",
+    "subtopic": "Caching & Persistence",
+    "difficulty": "medium",
+    "question": "Why should you fingerprint and cache corpus embeddings instead of recomputing them on every API request?",
+    "reference_answer": "Generating embeddings via external APIs adds seconds of latency, hits rate limits, and wastes API cost on static data. Hashing the corpus content and embedding model name creates a deterministic fingerprint so cached vectors load locally in milliseconds and only rebuild when documents or models actually change.",
+    "key_concepts": ["content fingerprint", "cold start latency", "rate limits", "model version invalidation"],
+    "evaluation_rubric": "Must mention invalidating cache when either corpus OR embedding model changes."
+  },
+  {
+    "id": "rag-008",
+    "topic": "RAG",
+    "subtopic": "Query Transformation",
+    "difficulty": "hard",
+    "question": "How do query rewriting, HyDE, and metadata filtering improve multi-turn RAG?",
+    "reference_answer": "In multi-turn chat, follow-up queries like 'how does it scale?' lack context; query rewriting expands them into standalone queries using history. HyDE generates a hypothetical answer to embed when questions differ phrasing from reference docs. Metadata filtering (topic, difficulty, tenant_id) narrows the search space for higher precision and tenant isolation.",
+    "key_concepts": ["standalone query rewriting", "HyDE", "metadata filtering", "tenant isolation"],
+    "evaluation_rubric": "Tie each technique to a distinct failure mode in multi-turn RAG."
+  },
+
+  {
+    "id": "sd-001",
+    "topic": "System Design",
+    "subtopic": "Scalability & Caching",
+    "difficulty": "medium",
+    "question": "Explain cache-aside, write-through, and write-back caching strategies and how to prevent cache stampedes.",
+    "reference_answer": "Cache-aside checks cache, loads DB on miss, then populates cache (risk of stale data/misses). Write-through writes synchronously to cache and DB (consistent, slower writes). Write-back writes to cache and flushes asynchronously (fast, risk of data loss). Prevent stampedes (thundering herd) using per-key mutex/singleflight, jittered TTLs, or proactive refresh.",
+    "key_concepts": ["cache-aside", "write-through", "write-back", "thundering herd", "jittered TTL"],
+    "evaluation_rubric": "Clear consistency/latency trade-offs plus stampede mitigation."
+  },
+  {
+    "id": "sd-002",
+    "topic": "System Design",
+    "subtopic": "Rate Limiting",
+    "difficulty": "medium",
+    "question": "Compare Token Bucket, Leaky Bucket, Fixed Window, and Sliding Window rate limiters.",
+    "reference_answer": "Token Bucket allows controlled bursts while enforcing average refill rate. Leaky Bucket smooths output traffic at a constant drain rate. Fixed Window is simple/low memory but suffers 2x boundary spikes. Sliding Window Log/Counter avoids boundary spikes cleanly. In distributed deployments, store shared counters in Redis using atomic Lua scripts.",
+    "key_concepts": ["token bucket", "boundary spike", "sliding window", "distributed Redis Lua"],
+    "evaluation_rubric": "Highlight burst handling, boundary issue, and distributed state."
+  },
+  {
+    "id": "sd-003",
+    "topic": "System Design",
+    "subtopic": "Consistency & CAP",
+    "difficulty": "medium",
+    "question": "What does the CAP theorem state, and why is 'choose between CP and AP' the real decision in distributed systems?",
+    "reference_answer": "During a network partition (P)—which cannot be prevented in distributed systems—a data store must trade off linearizable Consistency (rejecting stale/minority reads/writes) versus Availability (accepting requests with potentially stale data). Systems also balance latency vs consistency during normal operation (PACELC).",
+    "key_concepts": ["network partition", "CP vs AP", "PACELC", "eventual consistency"],
+    "evaluation_rubric": "Must clarify that partitions are inevitable, not optional."
+  },
+  {
+    "id": "sd-004",
+    "topic": "System Design",
+    "subtopic": "Load Balancing",
+    "difficulty": "easy",
+    "question": "Compare L4 and L7 load balancing, plus common routing algorithms.",
+    "reference_answer": "L4 load balancers route at TCP/UDP level (fast, low overhead, no payload inspection). L7 load balancers understand HTTP headers, paths, cookies, enabling TLS termination, path-based routing, and rate limiting. Algorithms include round robin, weighted round robin, least connections, and consistent hashing.",
+    "key_concepts": ["L4 vs L7", "TLS termination", "least connections", "consistent hashing"],
+    "evaluation_rubric": "Distinguish transport vs application awareness and routing algorithms."
+  },
+  {
+    "id": "sd-005",
+    "topic": "System Design",
+    "subtopic": "Database Scaling",
+    "difficulty": "hard",
+    "question": "How would you scale a write-heavy relational database beyond a single server?",
+    "reference_answer": "First optimize queries, indexes, pooling, and hardware vertically. Add read replicas for reads. For writes, partition/shard horizontally by a well-distributed shard key (avoid hot shards), consider asynchronous buffering via queues for non-critical writes, archive cold data, or adopt distributed SQL/NoSQL. Watch out for cross-shard joins and distributed transactions.",
+    "key_concepts": ["vertical before horizontal", "sharding key", "hot shards", "cross-shard join trade-off"],
+    "evaluation_rubric": "Pragmatic scaling ladder with realistic sharding downsides."
+  },
+  {
+    "id": "sd-006",
+    "topic": "System Design",
+    "subtopic": "Async Messaging",
+    "difficulty": "medium",
+    "question": "Explain at-least-once delivery in message queues and why consumers must be idempotent.",
+    "reference_answer": "Distributed queues (Kafka, SQS, RabbitMQ) typically guarantee at-least-once delivery because network failures can drop consumer ACKs, causing redelivery. Consumers must be idempotent—using deduplication keys, unique DB constraints, or upsert semantics—so processing the same message twice produces the same state. Poison messages route to a Dead Letter Queue (DLQ).",
+    "key_concepts": ["at-least-once", "idempotency key", "ACK loss", "Dead Letter Queue"],
+    "evaluation_rubric": "Explain why duplicates happen and concrete idempotency design."
+  },
+  {
+    "id": "sd-007",
+    "topic": "System Design",
+    "subtopic": "Consistent Hashing",
+    "difficulty": "hard",
+    "question": "How does consistent hashing minimize data movement when nodes are added or removed?",
+    "reference_answer": "Naive hash(key) % N reshuffles nearly all keys when N changes. Consistent hashing places nodes and keys on a circular hash ring, mapping each key clockwise to the next node; adding/removing a node moves only ~K/N keys. Virtual nodes spread load evenly across physical servers with heterogeneous capacity.",
+    "key_concepts": ["hash ring", "minimal K/N remapping", "virtual nodes", "hot spot balancing"],
+    "evaluation_rubric": "Contrast against modulo hashing and include virtual nodes."
+  },
+  {
+    "id": "sd-008",
+    "topic": "System Design",
+    "subtopic": "AI Interview Platform",
+    "difficulty": "hard",
+    "question": "How would you architect a scalable, secure AI mock interview platform with voice, RAG, and evaluation?",
+    "reference_answer": "Separate a thin React client (UI, Clerk login, STT/TTS) from a stateless API backend (FastAPI) that verifies Clerk JWTs, owns all LLM keys, enforces rate limits, and validates schemas. Persist sessions/scores in a DB scoped by verified user_id. Precompute and cache question-bank embeddings with cosine retrieval (moving to pgvector/Qdrant at scale). Stream/offload long evaluations with retries and track golden-set eval quality.",
+    "key_concepts": ["server-side secrets", "JWT verification", "tenant isolation", "cached RAG", "schema validation"],
+    "evaluation_rubric": "Strong answers balance security boundaries, latency, failure handling, and scale path."
+  }
+]

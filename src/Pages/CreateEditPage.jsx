@@ -1,41 +1,44 @@
 import FormMockInterview from "@/components/FormMockInterview";
 import { db } from "@/config/firebaseConfig";
+import { useAuth } from "@clerk/clerk-react";
 import { doc, getDoc } from "firebase/firestore";
 import React, { useEffect, useState } from "react";
-import { useParams } from "react-router";
-import { useSearchParams } from "react-router-dom";
- 
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { toast } from "sonner";
 
 const CreateEditPage = () => {
-
-const [searchParams] = useSearchParams();
-const interviewId = searchParams.get("interviewId");
-  
-  const [ interview, setinterview ] = useState(null);
+  const [searchParams] = useSearchParams();
+  const interviewId = searchParams.get("interviewId");
+  const { userId } = useAuth();
+  const navigate = useNavigate();
+  const [interview, setInterview] = useState(null);
 
   useEffect(() => {
-    const fetchinterview = async () => {
-      if (interviewId) {
-        try {
-            const interviewdoc = await getDoc(doc(db, "interviews", interviewId)); 
-            if(interviewdoc.exists()){
-            setinterview({...interviewdoc.data()} );
-            }
-        } catch (error) {
-            console.log("error at fetchinterviw  at editpage",error)
-            
+    const fetchInterview = async () => {
+      if (!interviewId || !userId) return;
+      try {
+        const interviewDoc = await getDoc(doc(db, "mockinterviews", interviewId));
+        if (interviewDoc.exists()) {
+          const data = interviewDoc.data();
+          if (data.userId && data.userId !== userId) {
+            toast.error("You do not have access to this interview.");
+            navigate("/interviews", { replace: true });
+            return;
+          }
+          setInterview({ id: interviewDoc.id, ...data });
         }
+      } catch (error) {
+        console.error("Error loading interview for edit:", error);
       }
     };
-    fetchinterview(); 
-  }, [interviewId]);
- 
-  return <div className="my-4 flex-col w-full">
-<FormMockInterview interview={interview}/>
+    fetchInterview();
+  }, [interviewId, userId, navigate]);
 
-
- 
-  </div>;
+  return (
+    <div className="my-4 flex-col w-full">
+      <FormMockInterview interview={interview} />
+    </div>
+  );
 };
 
 export default CreateEditPage;

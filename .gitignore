@@ -24,3 +24,33 @@ dist-ssr
 *.sw?
  
 .env*
+!.env.example
+
+# Firebase Admin service-account credentials (never commit!)
+*firebase-adminsdk*.json
+*serviceAccount*.json
+service-account*.json
+
+# Local SQLite database & WAL/SHM files
+*.db
+*.db-wal
+*.db-shm
+backend/app/data/*.db
+backend/app/data/*.db-wal
+backend/app/data/*.db-shm
+
+# Python virtual environments & caches
+.venv/
+venv/
+backend/.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Local runtime interview & resume data (never commit user data!)
+backend/app/data/sessions/
+backend/app/data/resumes/
+
+# Unrelated local macOS Finder bookmark files
+MySQL Workbench community-8.0.43
+mysql-9.4.0-macos15-arm64

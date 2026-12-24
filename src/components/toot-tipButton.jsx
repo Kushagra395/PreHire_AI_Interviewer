@@ -6,47 +6,43 @@ import {
 } from "@/components/ui/tooltip";
 import { Button } from "@/components/ui/button";
 import { Loader } from "lucide-react";
-import LoaderPage from "@/Pages/LoaderPage";
-
-// assuming the button variants types are something like following
- 
-
- 
- 
 
 export const TooltipButton = ({
   content,
-  
   icon,
   onClick,
   buttonVariant = "ghost",
   buttonClassName = "",
   delay = 0,
+  disabled = false,
   disbaled = false,
   loading = false,
+  type = "button",
 }) => {
+  const isDisabled = disabled || disbaled || loading;
   return (
     <TooltipProvider delayDuration={delay}>
       <Tooltip>
-        <TooltipTrigger
-          className={disbaled ? "cursor-not-allowed" : "cursor-pointer"}
-        >
-          <Button
-            size={"icon"}
-            disabled={disbaled}
-            variant={buttonVariant}
-            className={buttonClassName}
-            onClick={onClick}
-          >
-            {loading ? (
-              <Loader className="min-w-4 min-h-4 animate-spin text-emerald-400" />
-            ) : (
-              icon
-            )}
-          </Button>
+        <TooltipTrigger asChild>
+          <span className={isDisabled ? "inline-flex cursor-not-allowed" : "inline-flex cursor-pointer"}>
+            <Button
+              type={type}
+              size="icon"
+              disabled={isDisabled}
+              variant={buttonVariant}
+              className={buttonClassName}
+              onClick={onClick}
+            >
+              {loading ? (
+                <Loader className="min-w-4 min-h-4 animate-spin text-emerald-500" />
+              ) : (
+                icon
+              )}
+            </Button>
+          </span>
         </TooltipTrigger>
         <TooltipContent>
-          <p>{loading ? <LoaderPage/> : content}</p>
+          <p>{loading ? "Loading..." : content}</p>
         </TooltipContent>
       </Tooltip>
     </TooltipProvider>
